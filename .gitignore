@@ -1,0 +1,48 @@
+# Secrets and credentials (never commit real values)
+.env
+.env.*
+!.env.example
+*.pem
+*.pem.*
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+
+# Node / Expo / Metro
+node_modules/
+.expo/
+dist/
+web-build/
+.npm/
+npm-debug.log*
+yarn-error.log*
+
+# Generated native projects (Continuous Native Generation regenerates these)
+apps/android/android/
+apps/android/ios/
+local.properties
+*.iml
+.idea/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# User uploads and private syllabus documents
+backend/storage/
+*.pdf
+*.docx
