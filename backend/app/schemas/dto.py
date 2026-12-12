@@ -99,6 +99,32 @@ class SyllabusOut(ORMModel):
     created_at: datetime
 
 
+class SyllabusUpdate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class TopicCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    chapter_id: str | None = None
+    mandatory: bool = True
+
+
+class TopicUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    mandatory: bool | None = None
+
+
+class TopicReorder(BaseModel):
+    topic_ids: list[str]
+
+
+class RegenerateRequest(BaseModel):
+    request: str = Field(min_length=3, max_length=2000)
+    chapter_id: str | None = None
+
+
 class TopicOut(ORMModel):
     id: str
     title: str

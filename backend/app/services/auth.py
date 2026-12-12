@@ -31,9 +31,11 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(user: User) -> str:
+    """Token carries a version so logout can revoke all earlier tokens."""
     payload = {
-        "sub": user_id,
+        "sub": user.id,
+        "tv": user.token_version,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
         "iat": datetime.now(timezone.utc),
     }
@@ -58,5 +60,7 @@ def get_current_user(
         raise credentials_error
     user = db.get(User, user_id)
     if user is None or not user.is_active:
+        raise credentials_error
+    if payload.get("tv") != user.token_version:
         raise credentials_error
     return user

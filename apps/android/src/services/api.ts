@@ -196,6 +196,8 @@ export const api = {
       body: { content },
     }),
   providers: () => request<Provider[]>('/api/v1/config/providers'),
+  exportData: () => request<Record<string, unknown>>('/api/v1/account/export'),
+  deleteAccount: () => request<{ status: string }>('/api/v1/account', { method: 'DELETE' }),
 };
 
 interface ChallengeTaskResponse {

@@ -38,6 +38,18 @@ OpenAPI docs: `/docs`.
 | POST | `/api/v1/challenges/{id}/accept` | Accept a proposed challenge |
 | POST | `/api/v1/challenges/{id}/tasks/{task}/complete` | Tick a task |
 | POST | `/api/v1/challenges/{id}/submit` | Submit and evaluate (estimated) |
+| POST | `/api/v1/auth/refresh` | Issue a fresh token |
+| POST | `/api/v1/auth/logout` | Revoke all previously issued tokens |
+| GET/PATCH | `/api/v1/curriculum/{id}` | Read / rename a syllabus |
+| POST | `/api/v1/curriculum/{id}/topics` | Add a topic |
+| PATCH/DELETE | `/api/v1/curriculum/{id}/topics/{topic_id}` | Edit / remove a topic |
+| POST | `/api/v1/curriculum/{id}/topics/reorder` | Reorder topics |
+| POST | `/api/v1/curriculum/{id}/regenerate` | Regenerate a chapter's topics (returns draft) |
+| POST/GET | `/api/v1/teacher/sessions` and `/api/v1/teacher/history` | Blueprint-compatible teaching contract |
+| POST | `/api/v1/teacher/sessions/{id}/messages` | Send a message in a session |
+| GET | `/api/v1/progress/overview`, `/progress/subjects/{id}`, `/progress/weak-topics`, `/progress/revisions` | Blueprint-compatible progress contract |
+| GET/PATCH | `/api/v1/ai/providers`, `/ai/models`, `/ai/preferences` | Non-secret configuration |
+| GET/DELETE | `/api/v1/account/export`, `/api/v1/account` | Export or delete your data |
 | GET | `/api/v1/config/providers` | Non-secret provider capabilities |
 
 ## Notes

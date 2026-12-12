@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import (
+    account,
+    ai_alias,
     api_router,
     analytics,
     assessments,
@@ -13,9 +15,12 @@ from app.api import (
     config,
     curriculum,
     learning,
+    progress_alias,
     subjects,
+    teacher_alias,
 )
 from app.core.config import get_settings
+from app.core.rate_limit import RateLimitMiddleware
 from app.database.session import init_db
 from app.schemas.health import HealthResponse
 
@@ -46,8 +51,14 @@ for router in (
     assessments.router,
     analytics.router,
     challenges.router,
+    teacher_alias.router,
+    progress_alias.router,
+    ai_alias.router,
+    account.router,
 ):
     app.include_router(router, prefix=settings.API_V1_PREFIX)
+
+app.add_middleware(RateLimitMiddleware)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

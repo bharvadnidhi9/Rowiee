@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Alert, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { Badge, Card, ErrorView, LoadingView, PrimaryButton, Section, TextField } from '@/components/ui';
 import { PlannedFeature } from '@/components/PlannedFeature';
@@ -92,10 +92,32 @@ export default function SettingsScreen() {
         </Card>
       </Section>
 
-      <PlannedFeature
-        phase="V1.x"
-        points={['Data export and deletion controls', 'Notification settings']}
-      />
+      <Section title="Data management">
+        <Card>
+          <PrimaryButton
+            title="Delete my account and data"
+            onPress={() =>
+              Alert.alert('Delete account', 'This permanently removes your data. Continue?', [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: async () => {
+                    await api.deleteAccount();
+                    await signOut();
+                    router.replace('/onboarding');
+                  },
+                },
+              ])
+            }
+          />
+          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+            Export is available through GET /api/v1/account/export; the backend endpoints are protected by your session token.
+          </Text>
+        </Card>
+      </Section>
+
+      <PlannedFeature phase="V1.x" points={['Notification settings']} />
     </ScreenShell>
   );
 }

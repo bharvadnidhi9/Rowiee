@@ -138,4 +138,4 @@ See `CONTRIBUTING.md`.
 
 ## License
 
-Not selected yet. No open-source claim is made until a license file is added.
+MIT — see `LICENSE`. Copyright (c) 2026 Nidhi Bharvad.

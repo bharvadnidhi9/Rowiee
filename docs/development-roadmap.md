@@ -12,6 +12,7 @@
 | 7 | Weekly challenge system | Complete |
 | 8 | Multimodal learning experience | Deferred to V1.x |
 | 9 | Tested V1 Android application / APK | Tests complete; device run and APK pending |
+| 0b | Alignment with the newer blueprint | Complete — blueprint doc, root AGENTS.md, MIT license, API aliases, curriculum editing, auth revocation, rate limiting, export/deletion |
 
 ## Phase 0 tasks
 

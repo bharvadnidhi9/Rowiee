@@ -58,7 +58,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
     db.add(LearnerProfile(user_id=user.id, preferred_style=payload.preferred_style))
     seed_departments(db)
     db.commit()
-    return TokenResponse(access_token=create_access_token(user.id))
+    return TokenResponse(access_token=create_access_token(user))
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -66,7 +66,24 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return TokenResponse(access_token=create_access_token(user.id))
+    return TokenResponse(access_token=create_access_token(user))
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(user: User = Depends(get_current_user)) -> TokenResponse:
+    """Issue a fresh token for an already authenticated session."""
+    return TokenResponse(access_token=create_access_token(user))
+
+
+@router.post("/logout")
+def logout(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Revoke all tokens issued before this call by bumping the token version."""
+    user.token_version += 1
+    db.commit()
+    return {"status": "logged_out"}
 
 
 @router.get("/me", response_model=UserOut)
