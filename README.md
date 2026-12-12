@@ -4,7 +4,7 @@
 
 Rowiee is an Android application that teaches a learner through structured lessons, quizzes, revision and weekly challenges. It keeps a structured model of what the learner knows, what they struggle with, and what should be taught next.
 
-> Status: **Phases 2–7 backend complete; Android client wiring in progress**. The FastAPI service implements auth, syllabus handling, teaching, assessment, adaptivity and challenges with a labelled offline provider fallback. The Android app currently has the full navigation shell and is being connected to these APIs.
+> Status: **V1 workflow implemented end-to-end (Phases 0–7)**. The FastAPI service implements auth, syllabus handling, teaching, assessment, adaptivity and challenges; the Android app is wired to all of these APIs. Voice and advanced multimedia remain V1.x. No live AI provider keys were available during development, so the labelled `local-template` provider was used for verification.
 
 ## Problem statement
 
@@ -18,13 +18,13 @@ Behave as a combination of a professor, mentor, teaching assistant, examiner and
 
 | Area | V1 intent | Status |
 |---|---|---|
-| Android navigation + onboarding | Screens and navigation shell | Planned (Phase 1; shell scaffolded) |
+| Android navigation + onboarding | Screens and navigation shell | Implemented |
 | FastAPI backend + database | Auth, subjects, progress APIs | Implemented |
-| AI teacher | Provider abstraction, typed lessons, history | Backend implemented; client pending |
-| Curriculum intelligence | Syllabus upload, extraction, roadmap approval | Backend implemented; client pending |
-| Examination centre | Generation, deterministic + rubric evaluation | Backend implemented; client pending |
-| Adaptive learning | Mastery evidence, spaced repetition | Backend implemented; client pending |
-| Challenge of the Week | Generate, accept, submit, evaluate | Backend implemented; client pending |
+| AI teacher | Provider abstraction, typed lessons, history | Implemented (offline fallback verified) |
+| Curriculum intelligence | Syllabus upload, extraction, roadmap approval | Implemented |
+| Examination centre | Generation, deterministic + rubric evaluation | Implemented |
+| Adaptive learning | Mastery evidence, spaced repetition | Implemented |
+| Challenge of the Week | Generate, accept, submit, evaluate | Implemented |
 | Voice and visuals | STT/TTS, diagrams, video links | Planned (Phase 8 / V1.x) |
 
 ## Architecture
@@ -126,10 +126,11 @@ Phase 0 foundation → Phase 1 Android foundation → Phase 2 backend/database �
 
 ## Limitations
 
-- No feature APIs, AI calls, authentication flows, or persistence exist yet beyond `/health`.
-- No screenshots or device verification yet.
-- NativeWind and voice/multimedia dependencies are deliberately deferred until compatibility is verified.
-- Docker daemon was not running when this foundation was created; Postgres was not started.
+- No live OpenAI/Gemini calls were made (no keys supplied); the labelled `local-template` provider powers offline development and tests. Set keys in a backend `.env` to use live models.
+- No screenshots, device run or APK yet — only typecheck, lint, Expo Doctor and a successful Android Metro bundle export were executed.
+- NativeWind is deferred; styling uses theme tokens with StyleSheet.
+- Postgres/pgvector was not started (Docker daemon off); SQLite is the dev fallback. Embeddings/RAG are not implemented — the extraction path is deterministic and auditable.
+- Voice and advanced multimedia are V1.x, not V1.
 
 ## Contribution
 

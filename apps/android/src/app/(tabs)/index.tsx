@@ -1,89 +1,106 @@
 import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 
-import { PlannedFeature } from '@/components/PlannedFeature';
+import { Badge, Card, EmptyView, ErrorView, LoadingView, Section } from '@/components/ui';
 import { ScreenShell } from '@/components/ScreenShell';
 import { colorsFor, palette } from '@/constants/theme';
-import { getHealth } from '@/services/api';
+import { api } from '@/services/api';
 
-type BackendState = 'checking' | 'online' | 'offline';
-
-/** Dashboard: real backend health check plus clearly labelled planned modules. */
+/** Dashboard reads the real daily plan from the backend. */
 export default function DashboardScreen() {
   const colors = colorsFor(useColorScheme());
-  const [backend, setBackend] = useState<BackendState>('checking');
-
-  useEffect(() => {
-    let active = true;
-    getHealth()
-      .then(() => active && setBackend('online'))
-      .catch(() => active && setBackend('offline'));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const statusText =
-    backend === 'checking'
-      ? 'Checking local API…'
-      : backend === 'online'
-        ? 'Backend online (health endpoint)'
-        : 'Backend offline — start uvicorn to connect';
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: api.dashboard,
+  });
 
   return (
     <ScreenShell
-      title="Welcome to Rowiee"
-      subtitle="Your personal AI teacher. Current build: Phase 0 foundation.">
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}>
-        <Text style={[styles.cardTitle, { color: colors.text }]}>System status</Text>
-        <Text
-          style={[
-            styles.status,
-            {
-              color:
-                backend === 'online' ? palette.success : backend === 'offline' ? palette.danger : palette.warning,
-            },
-          ]}>
-          {statusText}
-        </Text>
-      </View>
+      title={data ? data.greeting.replace('Welcome back, ', 'Welcome, ') : 'Dashboard'}
+      subtitle="Today's plan, progress and reminders">
+      {isLoading ? <LoadingView /> : null}
+      {isError ? <ErrorView message={error.message} retry={() => void refetch()} /> : null}
+      {data ? (
+        <>
+          <Card>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Today&apos;s plan</Text>
+            {data.plan.length === 0 ? (
+              <EmptyView message="Create a subject and syllabus to get a learning plan." />
+            ) : (
+              data.plan.map((item) => (
+                <View key={`${item.topic_id}-${item.action}`} style={styles.row}>
+                  <Badge text={item.action} />
+                  <View style={styles.rowBody}>
+                    <Text style={{ color: colors.text }}>{item.title}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.reason}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </Card>
 
-      <PlannedFeature
-        phase="Phase 2"
-        points={['Learning profile and subject management', 'Saved progress and authentication']}
-      />
-      <PlannedFeature
-        phase="Phases 3–5"
-        points={['Structured lessons from the AI teacher', 'Quizzes, tests and result analysis']}
-      />
-      <PlannedFeature
-        phase="Phases 6–7"
-        points={['Mastery estimates and revision planning', 'Challenge of the Week']}
-      />
+          <Section title="Progress">
+            <Card>
+              {data.subject_progress.length === 0 ? (
+                <Text style={{ color: colors.textMuted }}>No subjects yet.</Text>
+              ) : (
+                data.subject_progress.map((subject) => (
+                  <View key={subject.subject_id} style={styles.row}>
+                    <Text style={{ color: colors.text, flex: 1 }}>{subject.name}</Text>
+                    <Text style={{ color: colors.textMuted }}>
+                      {subject.mastered_topics}/{subject.total_topics} mastered
+                    </Text>
+                  </View>
+                ))
+              )}
+            </Card>
+          </Section>
 
-      <View style={styles.links}>
-        <Link href="/syllabus" style={{ color: palette.primary }}>
-          Syllabus Manager →
-        </Link>
-        <Link href="/challenge" style={{ color: palette.primary }}>
-          Weekly Challenge →
-        </Link>
-        <Link href="/analytics" style={{ color: palette.primary }}>
-          Knowledge Analytics →
-        </Link>
-      </View>
+          <Card>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Tests & revision</Text>
+            <Text style={{ color: colors.text }}>
+              {data.pending_assessments} pending assessment(s)
+            </Text>
+            <Text style={{ color: colors.textMuted }}>
+              {data.revisions.length} topic(s) on the revision schedule
+            </Text>
+          </Card>
+
+          <Card>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Challenge of the Week</Text>
+            {data.challenge ? (
+              <>
+                <Text style={{ color: colors.text }}>{data.challenge.title}</Text>
+                <Badge text={data.challenge.status} tone="warn" />
+                <Link href="/challenge" style={{ color: palette.primary }}>
+                  Open challenge →
+                </Link>
+              </>
+            ) : (
+              <Link href="/challenge" style={{ color: palette.primary }}>
+                Generate a challenge →
+              </Link>
+            )}
+          </Card>
+
+          <View style={styles.links}>
+            <Link href="/syllabus" style={{ color: palette.primary }}>
+              Syllabus Manager →
+            </Link>
+            <Link href="/analytics" style={{ color: palette.primary }}>
+              Knowledge Analytics →
+            </Link>
+          </View>
+        </>
+      ) : null}
     </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 },
-  cardTitle: { fontSize: 17, fontWeight: '600' },
-  status: { fontSize: 14, lineHeight: 20 },
-  links: { gap: 10, paddingTop: 8 },
+  cardTitle: { fontSize: 17, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rowBody: { flex: 1 },
+  links: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
 });

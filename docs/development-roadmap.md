@@ -3,15 +3,15 @@
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 | Clean, runnable project foundation | **In progress** — scaffold, docs, health endpoint created |
-| 1 | Navigable Android application | In progress — shell exists, real screens pending |
-| 2 | Working frontend–backend integration | Backend complete; client wiring pending |
-| 3 | Functional AI teacher | Backend complete (provider abstraction); UI pending |
-| 4 | Syllabus-aware AI teacher | Backend complete; UI pending |
-| 5 | Functional examination centre | Backend complete; UI pending |
-| 6 | Personalized learning engine | Backend complete; UI pending |
-| 7 | Weekly challenge system | Backend complete; UI pending |
-| 8 | Multimodal learning experience | Not started |
-| 9 | Tested V1 Android application / APK | Not started |
+| 1 | Navigable Android application | Complete |
+| 2 | Working frontend–backend integration | Complete |
+| 3 | Functional AI teacher | Complete (live models require configured keys) |
+| 4 | Syllabus-aware AI teacher | Complete (deterministic extraction; no embeddings) |
+| 5 | Functional examination centre | Complete |
+| 6 | Personalized learning engine | Complete |
+| 7 | Weekly challenge system | Complete |
+| 8 | Multimodal learning experience | Deferred to V1.x |
+| 9 | Tested V1 Android application / APK | Tests complete; device run and APK pending |
 
 ## Phase 0 tasks
 

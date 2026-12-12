@@ -27,7 +27,8 @@
           "imageWidth": 76
         }
       ],
-      "@react-native-vector-icons/lucide"
+      "@react-native-vector-icons/lucide",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
