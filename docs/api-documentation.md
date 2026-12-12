@@ -1,31 +1,47 @@
 # API documentation
 
-Base URL (local): `http://10.0.2.2:8000` from the Android emulator, `http://localhost:8000` from a host machine.
+Base URL (local): `http://10.0.2.2:8000` from the Android emulator, `http://localhost:8000` from a host machine. All endpoints except `/health` require `Authorization: Bearer <token>`.
 
-## Implemented
+OpenAPI docs: `/docs`.
 
-| Method | Path | Description | Auth |
-|---|---|---|---|
-| GET | `/health` | Liveness check with service name and version | No |
+## Implemented endpoints
 
-Example response:
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Liveness check (public) |
+| POST | `/api/v1/auth/register` | Create account, preferences and profile; returns token |
+| POST | `/api/v1/auth/login` | Returns token |
+| GET | `/api/v1/auth/me` | Current user |
+| GET/PUT | `/api/v1/auth/preferences` | Learning preferences |
+| GET | `/api/v1/auth/profile` | Learner profile |
+| GET | `/api/v1/subjects/departments` | Three seeded departments |
+| POST/GET | `/api/v1/subjects` | Create/list subjects |
+| GET/PATCH/DELETE | `/api/v1/subjects/{id}` | Read, update, archive subject |
+| POST | `/api/v1/curriculum/syllabus` | Manual syllabus plus heuristic outline |
+| POST | `/api/v1/curriculum/upload` | PDF/DOCX/TXT/MD upload (5 MB limit) |
+| POST | `/api/v1/curriculum/generate` | AI curriculum draft (requires approval) |
+| GET | `/api/v1/curriculum/syllabuses` | List syllabuses |
+| GET | `/api/v1/curriculum/{id}/roadmap` | Units/chapters/topics and coverage |
+| POST | `/api/v1/curriculum/{id}/approve` | Approve a roadmap |
+| POST/GET | `/api/v1/learning/lessons` | Generate/list structured lessons |
+| POST | `/api/v1/learning/chat` | Conversational teaching |
+| GET | `/api/v1/learning/sessions` | Conversation history |
+| GET | `/api/v1/learning/topics/{id}/mastery` | Evidence-backed mastery |
+| GET | `/api/v1/learning/topics/{id}/resources` | Recommended resources |
+| POST/GET | `/api/v1/assessments/generate` and `/api/v1/assessments` | Generate/list assessments |
+| POST | `/api/v1/assessments/{id}/attempts` | Submit answers; deterministic or estimated grading |
+| GET | `/api/v1/assessments/attempts` | Attempt history |
+| GET | `/api/v1/assessments/weak-topics` | Weak-topic analysis |
+| GET | `/api/v1/analytics/dashboard` | Daily plan, progress, mastery, revisions, challenge |
+| GET | `/api/v1/analytics/mastery` | Mastery by topic |
+| POST/GET | `/api/v1/challenges/generate` and `/api/v1/challenges` | Generate/list challenges |
+| POST | `/api/v1/challenges/{id}/accept` | Accept a proposed challenge |
+| POST | `/api/v1/challenges/{id}/tasks/{task}/complete` | Tick a task |
+| POST | `/api/v1/challenges/{id}/submit` | Submit and evaluate (estimated) |
+| GET | `/api/v1/config/providers` | Non-secret provider capabilities |
 
-```json
-{"status": "ok", "service": "rowiee-api", "version": "1.0.0"}
-```
+## Notes
 
-Interactive OpenAPI documentation is served at `/docs` when the backend runs.
-
-## Planned endpoints (not implemented)
-
-| Group | Endpoints |
-|---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` |
-| Curriculum | `POST /syllabus/upload`, `GET /subjects`, `POST /curriculum/generate`, `POST /curriculum/approve` |
-| Learning | `POST /lessons/generate`, `GET /sessions`, `GET /topics/{id}/mastery` |
-| Assessment | `POST /assessments/generate`, `POST /assessments/{id}/attempts`, `GET /assessments/{id}/results` |
-| Analytics | `GET /analytics/weak-topics`, `GET /analytics/plan/today` |
-| Challenges | `POST /challenges/generate`, `POST /challenges/{id}/accept`, `POST /challenges/{id}/submit` |
-| Configuration | `GET /config/providers` (capabilities only, never keys) |
-
-Planned endpoints must not be treated as available until their phase is complete and tested.
+- Without provider keys, the backend uses a clearly labelled `local-template` provider so the full workflow is testable offline. Scores from its evaluation are marked `estimated`, never verified.
+- Objective questions use deterministic checking; open answers use rubric evaluation marked as estimated.
+- All domain resources are scoped to the authenticated user.

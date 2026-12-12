@@ -4,7 +4,7 @@
 
 Rowiee is an Android application that teaches a learner through structured lessons, quizzes, revision and weekly challenges. It keeps a structured model of what the learner knows, what they struggle with, and what should be taught next.
 
-> Status: **Phase 0 — project foundation**. The repository currently contains a runnable Expo scaffold and a FastAPI health skeleton. Feature claims in the roadmap are *planned*, not implemented. See [Feature status](#feature-status).
+> Status: **Phases 2–7 backend complete; Android client wiring in progress**. The FastAPI service implements auth, syllabus handling, teaching, assessment, adaptivity and challenges with a labelled offline provider fallback. The Android app currently has the full navigation shell and is being connected to these APIs.
 
 ## Problem statement
 
@@ -19,12 +19,12 @@ Behave as a combination of a professor, mentor, teaching assistant, examiner and
 | Area | V1 intent | Status |
 |---|---|---|
 | Android navigation + onboarding | Screens and navigation shell | Planned (Phase 1; shell scaffolded) |
-| FastAPI backend + database | Auth, subjects, progress APIs | Planned (Phase 2; health endpoint only) |
-| AI teacher | Provider abstraction, typed lessons, history | Planned (Phase 3) |
-| Curriculum intelligence | Syllabus upload, extraction, roadmap approval | Planned (Phase 4) |
-| Examination centre | Generation, deterministic + rubric evaluation | Planned (Phase 5) |
-| Adaptive learning | Mastery evidence, spaced repetition | Planned (Phase 6) |
-| Challenge of the Week | Generate, accept, submit, evaluate | Planned (Phase 7) |
+| FastAPI backend + database | Auth, subjects, progress APIs | Implemented |
+| AI teacher | Provider abstraction, typed lessons, history | Backend implemented; client pending |
+| Curriculum intelligence | Syllabus upload, extraction, roadmap approval | Backend implemented; client pending |
+| Examination centre | Generation, deterministic + rubric evaluation | Backend implemented; client pending |
+| Adaptive learning | Mastery evidence, spaced repetition | Backend implemented; client pending |
+| Challenge of the Week | Generate, accept, submit, evaluate | Backend implemented; client pending |
 | Voice and visuals | STT/TTS, diagrams, video links | Planned (Phase 8 / V1.x) |
 
 ## Architecture

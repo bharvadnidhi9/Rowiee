@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./rowiee.db"
 
-    JWT_SECRET_KEY: str = "dev-only-secret-change-me"
+    JWT_SECRET_KEY: str = "dev-only-secret-change-me-please-use-a-random-48-byte-key"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
     AI_PROVIDER_PRIMARY: str = "openai"
