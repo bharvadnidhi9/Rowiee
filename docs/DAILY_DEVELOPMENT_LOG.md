@@ -109,3 +109,54 @@ Build complete static SPA frontend with all 9 pages, responsive navigation, mock
 
 ### Git Commit
 - Commit: `cfca7f0 feat: build complete static SPA frontend with all 9 pages` (pushed)
+
+---
+
+## 2026-12-17 | Phase: M1.5 — Backend Integration (Phase B Start)
+
+### Objective
+Connect the frontend to the FastAPI backend with real API calls, CORS, and device-based authentication.
+
+### Features/Files Changed
+- Modified `backend/app/main.py` — Added CORS middleware with configurable origins
+- Modified `backend/app/core/config.py` — Added CORS_ORIGINS setting
+- Modified `web/static/js/app.js` — Full backend integration:
+  - API base URL configuration (http://10.42.42.1:8000/api/v1)
+  - Device-based auto-authentication (register/login on first visit, no visible login screen)
+  - JWT token storage in localStorage
+  - API request helper with auth headers
+  - All page renderers now fetch from backend API with localStorage fallback
+  - Quiz submission posts to backend /assessments/{id}/attempts
+  - AI Teacher chat posts to backend /learning/chat
+  - Assessment generation posts to backend /assessments/generate
+  - Dashboard fetches from /analytics/dashboard
+  - Challenges fetches from /challenges
+
+### Backend Endpoints Integrated
+- POST /auth/register — Device auto-registration
+- POST /auth/login — Device auto-login
+- GET /analytics/dashboard — Dashboard data (plan, mastery, revisions)
+- GET /subjects — Subjects/departments
+- GET /subjects/departments — Department list
+- POST /assessments/generate — Topic-based assessment generation
+- POST /assessments/{id}/attempts — Assessment submission
+- POST /learning/chat — AI Teacher conversation
+- GET /challenges — Weekly challenges
+
+### Tests Executed
+- Backend health check: ✅ http://127.0.0.1:8000/health returns OK
+- CORS middleware: ✅ Added and verified
+- JavaScript syntax: ✅ app.js passes node --check
+
+### Known Issues
+- Backend auth required on most endpoints — device auto-auth handles this
+- Some endpoints may return 401 if device auth fails — falls back to localStorage mock data
+- Node.js v26 incompatible with Next.js 14 build — static SPA used instead
+
+### Next Task
+- Run Playwright E2E tests for critical user journeys
+- Capture screenshots of all pages
+- Prepare Phase A checkpoint for review
+
+### Git Commit
+- Commit: `e269084 feat: integrate frontend with FastAPI backend (CORS, auth, API calls)` (pushed)
