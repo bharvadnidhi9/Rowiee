@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROWIEE - Your Personal AI Teacher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+        
+        :root {
+            --navy-900: #0F172A;
+            --navy-800: #1E293B;
+            --navy-700: #334155;
+            --blue-400: #2563EB;
+            --blue-500: #1D4ED8;
+            --violet-500: #7C3AED;
+            --warm-50: #FBFAF8;
+            --warm-100: #F7F5F1;
+            --border: #E2E8F0;
+        }
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--warm-50);
+            color: var(--navy-900);
+        }
+        
+        .font-serif {
+            font-family: 'Source Serif 4', Georgia, serif;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        
+        .sidebar-collapsed {
+            transform: translateX(-100%);
+        }
+        
+        @media (max-width: 1023px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-hidden">
+
+    <!-- Sidebar -->
+    <nav id="sidebar" class="sidebar fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 z-50 flex flex-col">
+        <div class="px-4 py-6 flex items-center gap-2 border-b border-gray-100">
+            <div class="w-8 h-8 rounded-lg bg-blue-400 flex items-center justify-center">
+                <i class="fa-solid fa-magic text-white text-sm"></i>
+            </div>
+            <span class="font-serif text-xl font-bold text-gray-900 tracking-tight">ROWIEE</span>
+        </div>
+        
+        <nav class="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+            <a href="#" onclick="navigate('dashboard', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium transition-colors bg-blue-50" id="nav-dashboard">
+                <i class="fa-solid fa-house h-5 w-5 text-blue-500"></i>
+                <span>Home</span>
+            </a>
+            <a href="#" onclick="navigate('learning', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-learning">
+                <i class="fa-solid fa-graduation-cap h-5 w-5 text-gray-400"></i>
+                <span>My Learning</span>
+            </a>
+            <a href="#" onclick="navigate('teacher', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-teacher">
+                <i class="fa-solid fa-robot h-5 w-5 text-gray-400"></i>
+                <span>AI Teacher</span>
+            </a>
+            <a href="#" onclick="navigate('planner', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-planner">
+                <i class="fa-solid fa-calendar h-5 w-5 text-gray-400"></i>
+                <span>Study Planner</span>
+            </a>
+            <a href="#" onclick="navigate('tests', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-tests">
+                <i class="fa-solid fa-flask h-5 w-5 text-gray-400"></i>
+                <span>Practice & Tests</span>
+            </a>
+            <a href="#" onclick="navigate('challenges', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-challenges">
+                <i class="fa-solid fa-trophy h-5 w-5 text-gray-400"></i>
+                <span>Challenges</span>
+            </a>
+            <a href="#" onclick="navigate('space', this)" class="nav-item flex items-center gap-3 rounded-lg py-2 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors" id="nav-space">
+                <i class="fa-solid fa-star h-5 w-5 text-gray-400"></i>
+                <span>My Space</span>
+            </a>
+        </nav>
+        
+        <div class="px-4 py-4 border-t border-gray-100">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 font-medium text-xs">U</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-900 truncate">Learner</p>
+                    <p class="text-xs text-gray-500 truncate">Personal AI Teacher</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="mobileOverlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col relative lg:ml-0">
+        <!-- Top Bar -->
+        <header class="h-16 border-b border-gray-200 bg-white/80 backdrop-blur flex items-center justify-between px-4 lg:px-6 z-30">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 text-gray-700/60 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fa-solid fa-bars h-5 w-5"></i>
+                </button>
+                <a href="#" onclick="navigate('dashboard', this)" class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-blue-400 flex items-center justify-center">
+                        <span class="text-white font-bold text-xs">R</span>
+                    </div>
+                    <span class="font-serif text-lg font-bold text-gray-900 tracking-tight">ROWIEE</span>
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="hidden lg:flex items-center gap-1">
+                    <input type="text" placeholder="Search topics, lessons..." class="w-64 h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm focus:ring-2 focus:ring-blue-400 focus:border-transparent outline-none">
+                    <button class="h-9 rounded-lg bg-blue-400 px-3 text-white hover:bg-blue-500 transition-colors">
+                        <i class="fa-solid fa-search h-4 w-4"></i>
+                    </button>
+                </div>
+
+                <button class="p-2 text-gray-700/60 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fa-solid fa-bell h-5 w-5"></i>
+                </button>
+
+                <button id="themeToggle" class="p-2 text-gray-700/60 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fa-solid fa-moon h-5 w-5"></i>
+                </button>
+
+                <div class="relative">
+                    <button class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                        <div class="w-7 h-7 rounded-full bg-blue-400 flex items-center justify-center text-white font-medium text-xs">U</div>
+                        <span class="text-sm font-medium text-gray-900 hidden sm:block">Learner</span>
+                        <span class="h-3 w-3 rounded-full bg-blue-400 absolute top-1 right-1"></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main id="mainContent" class="flex-1 overflow-y-auto bg-gray-50 p-4 lg:p-6">
+            <!-- Content injected by JavaScript -->
+        </main>
+    </div>
+
+    <script>
+        // API Base URL
+        const API_BASE = 'http://10.42.42.1:8000/api/v1';
+        
+        // Navigation state
+        let currentPage = 'dashboard';
+        
+        // Navigation function
+        function navigate(page, element) {
+            currentPage = page;
+            
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('bg-blue-50', 'text-blue-500');
+                item.classList.add('text-gray-600');
+                item.querySelector('i').classList.remove('text-blue-500');
+                item.querySelector('i').classList.add('text-gray-400');
+            });
+            
+            if (element) {
+                element.classList.remove('text-gray-600');
+                element.classList.add('bg-blue-50', 'text-blue-500');
+                element.querySelector('i').classList.remove('text-gray-400');
+                element.querySelector('i').classList.add('text-blue-500');
+            }
+            
+            // Close mobile sidebar
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('mobileOverlay').classList.add('hidden');
+            
+            // Render page
+            renderPage(page);
+        }
+        
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('hidden');
+        }
+        
+        // Theme toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPage('dashboard');
+        });
+        
+        // Page rendering
+        async function renderPage(page) {
+            const main = document.getElementById('mainContent');
+            
+            switch(page) {
+                case 'dashboard':
+                    main.innerHTML = await renderDashboard();
+                    break;
+                case 'learning':
+                    main.innerHTML = renderLearning();
+                    break;
+                case 'teacher':
+                    main.innerHTML = renderTeacher();
+                    break;
+                case 'planner':
+                    main.innerHTML = renderPlanner();
+                    break;
+                case 'tests':
+                    main.innerHTML = renderTests();
+                    break;
+                case 'challenges':
+                    main.innerHTML = renderChallenges();
+                    break;
+                case 'space':
+                    main.innerHTML = renderSpace();
+                    break;
+            }
+        }
+        
+        // Dashboard page
+        async function renderDashboard() {
+            // Try to fetch real data from backend
+            let dashboardData = null;
+            try {
+                const response = await fetch(`${API_BASE}/analytics/dashboard`);
+                if (response.ok) {
+                    dashboardData = await response.json();
+                }
+            } catch (e) {
+                console.log('Backend not available, using demo data');
+            }
+            
+            return `
+            <div class="space-y-8">
+                <!-- Header -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">Good morning</h1>
+                        <p class="text-gray-600 mt-1">Ready to learn something today?</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm font-medium shadow-sm hover:bg-gray-50 transition-colors">
+                            <i class="fa-solid fa-clock h-4 w-4"></i> Today's goal: 2h
+                        </button>
+                        <button class="px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+                            Start Learning
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Study metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                        <p class="text-sm text-gray-500">Study Streak</p>
+                        <p class="text-2xl font-serif font-bold text-gray-900">3 days</p>
+                        <p class="text-xs text-green-600 mt-1">+1 today</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                        <p class="text-sm text-gray-500">Study Time</p>
+                        <p class="text-2xl font-serif font-bold text-gray-900">4.5h</p>
+                        <p class="text-xs text-blue-600 mt-1">vs 2h goal</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                        <p class="text-sm text-gray-500">Topics Mastered</p>
+                        <p class="text-2xl font-serif font-bold text-gray-900">12</p>
+                        <p class="text-xs text-violet-600 mt-1">+2 this week</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                        <p class="text-sm text-gray-500">Assessments</p>
+                        <p class="text-2xl font-serif font-bold text-gray-900">8</p>
+                        <p class="text-xs text-orange-600 mt-1">84% avg</p>
+                    </div>
+                </div>
+
+                <!-- Today's Plan -->
+                <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-serif font-bold text-gray-900">Today's Plan</h2>
+                        <a href="#" onclick="navigate('planner', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View full plan &rarr;</a>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded">Learn</span>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Introduction to Machine Learning</p>
+                                <p class="text-xs text-gray-500">Not started yet &middot; 45 min</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <span class="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-1 rounded">Practice</span>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">DDCET Mathematics - Algebra</p>
+                                <p class="text-xs text-gray-500">Weak topic &middot; 30 min</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <span class="text-xs font-bold text-violet-600 bg-violet-50 px-2 py-1 rounded">Revise</span>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Python Data Structures</p>
+                                <p class="text-xs text-gray-500">Spaced repetition due</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">Assess</span>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900">Logic &amp; Reasoning Quiz</p>
+                                <p class="text-xs text-gray-500">Challenge milestone</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Two columns -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Continue Learning -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-serif font-bold text-gray-900">Continue Learning</h2>
+                                <a href="#" onclick="navigate('learning', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">All subjects &rarr;</a>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="p-4 rounded-lg border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="text-xs font-medium text-gray-500">AI / ML / Computer Science</span>
+                                        <span class="text-xs font-bold text-gray-900">65%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-100 rounded-full h-2">
+                                        <div class="bg-blue-400 h-2 rounded-full" style="width: 65%"></div>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-2">Introduction to Neural Networks</p>
+                                </div>
+                                <div class="p-4 rounded-lg border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="text-xs font-medium text-gray-500">DDCET Preparation</span>
+                                        <span class="text-xs font-bold text-gray-900">30%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-100 rounded-full h-2">
+                                        <div class="bg-blue-400 h-2 rounded-full" style="width: 30%"></div>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-2">Mathematics - Algebra Basics</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Challenge of the Week -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-serif font-bold text-gray-900">Challenge of the Week</h2>
+                                <a href="#" onclick="navigate('challenges', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View challenge &rarr;</a>
+                            </div>
+                            <div class="bg-blue-50 rounded-lg p-5 border border-blue-100">
+                                <h3 class="font-bold text-gray-900 mb-2">Analyze a Philosophical Argument</h3>
+                                <p class="text-gray-600 text-sm mb-4">Read the provided ethical dilemma and construct a well-reasoned argument.</p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-1 rounded">Logic &middot; 45 min</span>
+                                    <span class="text-xs text-gray-500">Deadline: Sun, Dec 20</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Sidebar: Learning Environments -->
+                    <div class="space-y-6">
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Learning Environments</h2>
+                            <div class="space-y-3">
+                                <a href="#" onclick="navigate('learning', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
+                                    <div class="w-10 h-10 rounded-lg text-orange-600 bg-orange-50 flex items-center justify-center">
+                                        <i class="fa-solid fa-flask h-5 w-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">DDCET Preparation</p>
+                                        <p class="text-xs text-gray-500">Gujarat Diploma-to-Degree entrance exam</p>
+                                    </div>
+                                </a>
+                                <a href="#" onclick="navigate('learning', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
+                                    <div class="w-10 h-10 rounded-lg text-blue-600 bg-blue-50 flex items-center justify-center">
+                                        <i class="fa-solid fa-robot h-5 w-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">AI / ML / Computer Science</p>
+                                        <p class="text-xs text-gray-500">Beginner to advanced technical learning</p>
+                                    </div>
+                                </a>
+                                <a href="#" onclick="navigate('learning', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
+                                    <div class="w-10 h-10 rounded-lg text-violet-600 bg-violet-50 flex items-center justify-center">
+                                        <i class="fa-solid fa-graduation-cap h-5 w-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">Personal Philosophy</p>
+                                        <p class="text-xs text-gray-500">Logic, reasoning, critical thinking</p>
+                                    </div>
+                                </a>
+                            </div>
+                        </section>
+
+                        <!-- Upcoming Revisions -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Upcoming Revisions</h2>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">Python Data Structures</p>
+                                    <p class="text-xs text-gray-500">Tomorrow</p>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">DDCET Mathematics</p>
+                                    <p class="text-xs text-gray-500">In 2 days</p>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">Logic &amp; Reasoning</p>
+                                    <p class="text-xs text-gray-500">In 5 days</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-serif font-bold text-gray-900">Recent Activity</h2>
+                        <a href="#" onclick="navigate('space', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View all &rarr;</a>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                                <i class="fa-solid fa-graduation-cap h-4 w-4"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-900">Completed lesson: Neural Networks</p>
+                                <p class="text-xs text-gray-500">2 hours ago</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-600">
+                                <i class="fa-solid fa-flask h-4 w-4"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-900">Completed assessment: Algebra Quiz</p>
+                                <p class="text-xs text-gray-500">5 hours ago</p>
+                            </div>
+                            <span class="text-sm font-medium text-green-600">84%</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center text-violet-600">
+                                <i class="fa-solid fa-calendar h-4 w-4"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-900">Revision: Python Data Structures</p>
+                                <p class="text-xs text-gray-500">1 day ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            `;
+        }
+        
+        // My Learning page
+        function renderLearning() {
+            return `
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">My Learning</h1>
+                        <p class="text-gray-600 mt-1">Select a learning environment to begin</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="navigate('learning', this)">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-12 h-12 rounded-xl text-orange-600 bg-orange-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-flask h-6 w-6"></i>
+                            </div>
+                            <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
+                        </div>
+                        <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">DDCET Preparation</h3>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">Gujarat Diploma-to-Degree entrance exam - verified syllabus</p>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-gray-500">Topics</span>
+                                <span class="text-gray-900 font-medium">12 / 48</span>
+                            </div>
+                            <div class="w-full bg-gray-100 rounded-full h-1.5">
+                                <div class="bg-orange-400 h-1.5 rounded-full transition-all duration-500" style="width: 25%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500">25% complete</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-12 h-12 rounded-xl text-blue-600 bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-robot h-6 w-6"></i>
+                            </div>
+                            <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
+                        </div>
+                        <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">AI / ML / Computer Science</h3>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">Beginner to advanced - AI, ML, DL, Programming, DSA</p>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-gray-500">Topics</span>
+                                <span class="text-gray-900 font-medium">18 / 64</span>
+                            </div>
+                            <div class="w-full bg-gray-100 rounded-full h-1.5">
+                                <div class="bg-blue-400 h-1.5 rounded-full transition-all duration-500" style="width: 28%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500">28% complete</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-12 h-12 rounded-xl text-violet-600 bg-violet-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-graduation-cap h-6 w-6"></i>
+                            </div>
+                            <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
+                        </div>
+                        <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">Personal Philosophy</h3>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">Logic, reasoning, critical thinking, ethics</p>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-gray-500">Topics</span>
+                                <span class="text-gray-900 font-medium">8 / 32</span>
+                            </div>
+                            <div class="w-full bg-gray-100 rounded-full h-1.5">
+                                <div class="bg-violet-400 h-1.5 rounded-full transition-all duration-500" style="width: 25%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500">25% complete</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Access -->
+                <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Quick Access</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-500">AI / ML / CS</span>
+                                <span class="text-xs font-bold text-gray-900">65%</span>
+                            </div>
+                            <h4 class="text-sm font-medium text-gray-900 mb-1">Introduction to Neural Networks</h4>
+                            <p class="text-xs text-gray-500 mb-3">Continue lesson</p>
+                            <div class="w-full bg-gray-100 rounded-full h-1">
+                                <div class="bg-blue-400 h-1 rounded-full" style="width: 65%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-500">DDCET</span>
+                                <span class="text-xs font-bold text-gray-900">30%</span>
+                            </div>
+                            <h4 class="text-sm font-medium text-gray-900 mb-1">Algebra - Quadratic Equations</h4>
+                            <p class="text-xs text-gray-500 mb-3">Start practice</p>
+                            <div class="w-full bg-gray-100 rounded-full h-1">
+                                <div class="bg-orange-400 h-1 rounded-full" style="width: 30%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-500">Philosophy</span>
+                                <span class="text-xs font-bold text-gray-900">0%</span>
+                            </div>
+                            <h4 class="text-sm font-medium text-gray-900 mb-1">Logical Fallacies</h4>
+                            <p class="text-xs text-gray-500 mb-3">Begin lesson</p>
+                            <div class="w-full bg-gray-100 rounded-full h-1">
+                                <div class="bg-violet-400 h-1 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm cursor-pointer hover:shadow-md transition-colors">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-gray-500">AI / ML / CS</span>
+                                <span class="text-xs font-bold text-gray-900">45%</span>
+                            </div>
+                            <h4 class="text-sm font-medium text-gray-900 mb-1">Python Data Structures</h4>
+                            <p class="text-xs text-gray-500 mb-3">Take assessment</p>
+                            <div class="w-full bg-gray-100 rounded-full h-1">
+                                <div class="bg-blue-400 h-1 rounded-full" style="width: 45%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            `;
+        }
+        
+        // AI Teacher page
+        function renderTeacher() {
+            return `
+            <div class="flex h-screen overflow-hidden bg-gray-50">
+                <!-- Left: Mode selector -->
+                <div class="hidden lg:w-80 flex-col border-r border-gray-200 bg-white p-6">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">AI Teacher</h2>
+                    
+                    <div class="space-y-3 mb-8">
+                        <p class="text-sm font-medium text-gray-900">Teaching Mode</p>
+                        <div onclick="setMode('beginner', this)" class="mode-item flex items-start gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50 cursor-pointer" id="mode-beginner">
+                            <div class="w-2 h-2 rounded-full bg-blue-500 mt-1.5"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Beginner</p>
+                                <p class="text-xs text-gray-500">Simple explanations with everyday analogies</p>
+                            </div>
+                        </div>
+                        <div onclick="setMode('professor', this)" class="mode-item flex items-start gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 cursor-pointer text-gray-600" id="mode-professor">
+                            <div class="w-2 h-2 rounded-full bg-gray-300 mt-1.5"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Professor</p>
+                                <p class="text-xs text-gray-500">Technical depth with formal terminology</p>
+                            </div>
+                        </div>
+                        <div onclick="setMode('socratic', this)" class="mode-item flex items-start gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 cursor-pointer text-gray-600" id="mode-socratic">
+                            <div class="w-2 h-2 rounded-full bg-gray-300 mt-1.5"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Socratic</p>
+                                <p class="text-xs text-gray-500">Questions and guided reasoning</p>
+                            </div>
+                        </div>
+                        <div onclick="setMode('exam', this)" class="mode-item flex items-start gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 cursor-pointer text-gray-600" id="mode-exam">
+                            <div class="w-2 h-2 rounded-full bg-gray-300 mt-1.5"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Exam Mode</p>
+                                <p class="text-xs text-gray-500">Examination-focused preparation</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <p class="text-sm font-medium text-gray-900">Quick Actions</p>
+                        <div class="space-y-2">
+                            <button class="w-full flex items-center gap-2 p-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-square h-4 w-4"></i> Explain differently
+                            </button>
+                            <button class="w-full flex items-center gap-2 p-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-code h-4 w-4"></i> Give me an example
+                            </button>
+                            <button class="w-full flex items-center gap-2 p-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-robot h-4 w-4"></i> Make it simpler
+                            </button>
+                            <button class="w-full flex items-center gap-2 p-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-play h-4 w-4"></i> Start knowledge check
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Chat workspace -->
+                <div class="flex-1 flex flex-col bg-[#0F172A] text-slate-200">
+                    <header class="h-16 border-b border-slate-700 bg-[#0F172A]/80 backdrop-blur flex items-center justify-between px-6 z-10">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">
+                                <i class="fa-solid fa-robot h-5 w-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-slate-100" id="modeName">Beginner Mode</p>
+                                <p class="text-xs text-slate-400">ROWIEE AI Teacher</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button class="p-2 text-slate-400 hover:text-white transition-colors">
+                                <i class="fa-solid fa-bars h-5 w-5"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                        <div id="chatMessages" class="space-y-4">
+                            <div class="flex flex-col items-center justify-center h-64 text-slate-400">
+                                <i class="fa-solid fa-robot h-12 w-12 mb-3 opacity-50"></i>
+                                <p class="text-sm">Start a conversation with your AI teacher</p>
+                                <p class="text-xs text-slate-500 mt-2">Ask about any topic you're studying</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="chatForm" class="p-6 border-t border-slate-700 bg-[#0F172A]">
+                        <div class="flex gap-3">
+                            <div class="flex-1 relative">
+                                <input type="text" id="chatInput" placeholder="Ask your teacher anything..." 
+                                    class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-slate-100 focus:ring-2 focus:ring-blue-400 focus:border-transparent outline-none">
+                                <div class="absolute right-3 top-3 text-slate-500">
+                                    <i class="fa-solid fa-robot h-4 w-4"></i>
+                                </div>
+                            </div>
+                            <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane h-4 w-4"></i> Send
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2 text-center">
+                            Responses are generated through ROWIEE's secure backend. AI responses may occasionally be inaccurate - always verify important information.
+                        </p>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                // Chat functionality
+                const chatForm = document.getElementById('chatForm');
+                const chatInput = document.getElementById('chatInput');
+                const chatMessages = document.getElementById('chatMessages');
+                
+                let sessionId = null;
+                let topicId = null;
+                
+                chatForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const message = chatInput.value.trim();
+                    if (!message) return;
+                    
+                    // Add user message
+                    addMessage('user', message);
+                    chatInput.value = '';
+                    
+                    // Show loading
+                    const loadingId = addMessage('teacher', 'Thinking...', true);
+                    
+                    try {
+                        const response = await fetch('http://10.42.42.1:8000/api/v1/learning/chat', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message, topic_id: topicId, session_id: sessionId })
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            sessionId = data.session_id;
+                            updateMessage(loadingId, data.reply);
+                        } else {
+                            updateMessage(loadingId, 'Sorry, I could not process your request. Please try again.');
+                        }
+                    } catch (error) {
+                        updateMessage(loadingId, 'Connection error. Please make sure the backend server is running.');
+                    }
+                });
+                
+                function addMessage(role, content, isLoading = false) {
+                    const div = document.createElement('div');
+                    div.className = 'flex gap-4 max-w-[80%] ' + (role === 'user' ? 'ml-auto flex-row-reverse' : 'ml-0');
+                    div.id = 'msg-' + Date.now();
+                    div.innerHTML = '<div class="p-4 rounded-xl rounded-tr-none max-w-xs break-words ' + 
+                        (role === 'user' ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-200 border border-slate-700') + 
+                        '">' + content + '</div>';
+                    chatMessages.appendChild(div);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    return div.id;
+                }
+                
+                function updateMessage(id, content) {
+                    const div = document.getElementById(id);
+                    if (div) {
+                        div.querySelector('div').innerHTML = content;
+                    }
+                }
+                
+                function setMode(mode, element) {
+                    document.querySelectorAll('.mode-item').forEach(item => {
+                        item.classList.remove('border-blue-200', 'bg-blue-50', 'text-blue-500');
+                        item.classList.add('border-transparent', 'hover:bg-gray-50', 'text-gray-600');
+                        item.querySelector('.w-2').classList.remove('bg-blue-500');
+                        item.querySelector('.w-2').classList.add('bg-gray-300');
+                    });
+                    element.classList.remove('border-transparent', 'hover:bg-gray-50', 'text-gray-600');
+                    element.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-500');
+                    element.querySelector('.w-2').classList.remove('bg-gray-300');
+                    element.querySelector('.w-2').classList.add('bg-blue-500');
+                    document.getElementById('modeName').textContent = mode.charAt(0).toUpperCase() + mode.slice(1) + ' Mode';
+                }
+            </script>
+            `;
+        }
+        
+        // Study Planner page
+        function renderPlanner() {
+            return `
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">Study Planner</h1>
+                        <p class="text-gray-600 mt-1">Your personalized daily learning schedule</p>
+                    </div>
+                    <button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+                        <i class="fa-solid fa-plus h-4 w-4"></i> Add Task
+                    </button>
+                </div>
+
+                <!-- Daily Schedule -->
+                <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-serif font-bold text-gray-900">Daily Schedule</h2>
+                        <button class="text-sm font-medium text-blue-500 hover:text-blue-600">Edit</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="p-4 rounded-lg border border-gray-200 bg-white text-center">
+                            <div class="w-8 h-8 rounded-lg text-gray-600 bg-gray-50 flex items-center justify-center mx-auto mb-3">
+                                <i class="fa-solid fa-clock h-5 w-5"></i>
+                            </div>
+                            <p class="text-lg font-serif font-bold text-gray-900">120 min</p>
+                            <p class="text-xs text-gray-500 mt-1">Total Study Time</p>
+                        </div>
+                        <div class="p-4 rounded-lg border border-gray-200 bg-white text-center">
+                            <div class="w-8 h-8 rounded-lg text-blue-600 bg-blue-50 flex items-center justify-center mx-auto mb-3">
+                                <i class="fa-solid fa-play h-5 w-5"></i>
+                            </div>
+                            <p class="text-lg font-serif font-bold text-gray-900">90 min</p>
+                            <p class="text-xs text-gray-500 mt-1">Learning</p>
+                        </div>
+                        <div class="p-4 rounded-lg border border-gray-200 bg-white text-center">
+                            <div class="w-8 h-8 rounded-lg text-green-600 bg-green-50 flex items-center justify-center mx-auto mb-3">
+                                <i class="fa-solid fa-check-circle h-5 w-5"></i>
+                            </div>
+                            <p class="text-lg font-serif font-bold text-gray-900">30 min</p>
+                            <p class="text-xs text-gray-500 mt-1">Assessment & Revision</p>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Today's Plan -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-serif font-bold text-gray-900">Today's Plan</h2>
+                                <span class="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">On track</span>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                                    <div class="w-16">
+                                        <p class="text-xs font-medium text-gray-900">9:00 AM</p>
+                                        <p class="text-xs text-gray-400">45 min</p>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-900">Introduction to Neural Networks</p>
+                                        <p class="text-xs text-gray-500">AI / ML / CS</p>
+                                    </div>
+                                    <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded">Learn</span>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                                    <div class="w-16">
+                                        <p class="text-xs font-medium text-gray-900">10:00 AM</p>
+                                        <p class="text-xs text-gray-400">30 min</p>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-900">Algebra - Quadratic Equations</p>
+                                        <p class="text-xs text-gray-500">DDCET</p>
+                                    </div>
+                                    <span class="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded">Practice</span>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                                    <div class="w-16">
+                                        <p class="text-xs font-medium text-gray-900">10:45 AM</p>
+                                        <p class="text-xs text-gray-400">15 min</p>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-900">Python Data Structures</p>
+                                        <p class="text-xs text-gray-500">AI / ML / CS</p>
+                                    </div>
+                                    <span class="text-xs font-bold text-violet-600 bg-violet-50 px-2 py-0.5 rounded">Revise</span>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                                    <div class="w-16">
+                                        <p class="text-xs font-medium text-gray-900">11:00 AM</p>
+                                        <p class="text-xs text-gray-400">30 min</p>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-900">Logic &amp; Reasoning Quiz</p>
+                                        <p class="text-xs text-gray-500">Philosophy</p>
+                                    </div>
+                                    <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Assess</span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Weekly Schedule -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Weekly Schedule</h2>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-gray-200">
+                                            <th class="pb-3 text-left text-sm font-medium text-gray-600">Day</th>
+                                            <th class="pb-3 text-left text-sm font-medium text-gray-600">Focus</th>
+                                            <th class="pb-3 text-left text-sm font-medium text-gray-600">Time</th>
+                                            <th class="pb-3 text-left text-sm font-medium text-gray-600">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                            <td class="py-3 text-sm font-medium text-gray-900">Today</td>
+                                            <td class="py-3 text-sm text-gray-600">Neural Networks</td>
+                                            <td class="py-3 text-sm text-gray-600">2h 15m</td>
+                                            <td class="py-3 text-sm font-medium text-blue-600">In progress</td>
+                                        </tr>
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                            <td class="py-3 text-sm font-medium text-gray-900">Tomorrow</td>
+                                            <td class="py-3 text-sm text-gray-600">Algebra Practice</td>
+                                            <td class="py-3 text-sm text-gray-600">2h 00m</td>
+                                            <td class="py-3 text-sm font-medium text-gray-600">Planned</td>
+                                        </tr>
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                            <td class="py-3 text-sm font-medium text-gray-900">Wed</td>
+                                            <td class="py-3 text-sm text-gray-600">Logic &amp; Reasoning</td>
+                                            <td class="py-3 text-sm text-gray-600">1h 45m</td>
+                                            <td class="py-3 text-sm font-medium text-gray-600">Planned</td>
+                                        </tr>
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                            <td class="py-3 text-sm font-medium text-gray-900">Thu</td>
+                                            <td class="py-3 text-sm text-gray-600">Revision Session</td>
+                                            <td class="py-3 text-sm text-gray-600">1h 30m</td>
+                                            <td class="py-3 text-sm font-medium text-violet-600">Scheduled</td>
+                                        </tr>
+                                        <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                            <td class="py-3 text-sm font-medium text-gray-900">Fri</td>
+                                            <td class="py-3 text-sm text-gray-600">Weekly Challenge</td>
+                                            <td class="py-3 text-sm text-gray-600">1h 00m</td>
+                                            <td class="py-3 text-sm font-medium text-orange-600">Upcoming</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Sidebar -->
+                    <div class="space-y-6">
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Study Streak</h2>
+                            <div class="flex flex-col items-center text-center">
+                                <span class="text-4xl font-serif font-bold text-gray-900">5 days</span>
+                                <p class="text-sm text-gray-500 mt-1">Current streak</p>
+                                <p class="text-xs text-gray-400 mt-1">Longest: 12 days</p>
+                            </div>
+                        </section>
+
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Upcoming Revisions</h2>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">Python Data Structures</p>
+                                    <p class="text-xs text-gray-500">Tomorrow &middot; 9:00 AM</p>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">DDCET Mathematics</p>
+                                    <p class="text-xs text-gray-500">In 2 days &middot; 10:00 AM</p>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <p class="text-sm text-gray-900">Logic Fallacies</p>
+                                    <p class="text-xs text-gray-500">In 5 days &middot; 2:00 PM</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+        
+        // Practice & Tests page
+        function renderTests() {
+            return `
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">Practice & Tests</h1>
+                        <p class="text-gray-600 mt-1">Evaluate your understanding and track progress</p>
+                    </div>
+                    <button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+                        <i class="fa-solid fa-play h-4 w-4"></i> New Practice
+                    </button>
+                </div>
+
+                <!-- Assessment categories -->
+                <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Choose Assessment Type</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-5 rounded-xl border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                            <div class="w-10 h-10 rounded-lg text-blue-600 bg-blue-50 flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-play h-5 w-5"></i>
+                            </div>
+                            <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">Quick Practice</h3>
+                            <p class="text-sm text-gray-600 mb-4 line-clamp-2">5-10 questions on a single topic</p>
+                            <p class="text-xs font-medium text-gray-900">10 min</p>
+                        </div>
+                        <div class="p-5 rounded-xl border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                            <div class="w-10 h-10 rounded-lg text-violet-600 bg-violet-50 flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-flask h-5 w-5"></i>
+                            </div>
+                            <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">Topic Test</h3>
+                            <p class="text-sm text-gray-600 mb-4 line-clamp-2">Comprehensive topic assessment</p>
+                            <p class="text-xs font-medium text-gray-900">20 min</p>
+                        </div>
+                        <div class="p-5 rounded-xl border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                            <div class="w-10 h-10 rounded-lg text-orange-600 bg-orange-50 flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-clock h-5 w-5"></i>
+                            </div>
+                            <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">Mock Exam</h3>
+                            <p class="text-sm text-gray-600 mb-4 line-clamp-2">Full-length timed examination</p>
+                            <p class="text-xs font-medium text-gray-900">60 min</p>
+                        </div>
+                        <div class="p-5 rounded-xl border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer">
+                            <div class="w-10 h-10 rounded-lg text-green-600 bg-green-50 flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-list h-5 w-5"></i>
+                            </div>
+                            <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">Mistake Notebook</h3>
+                            <p class="text-sm text-gray-600 mb-4 line-clamp-2">Review your incorrect answers</p>
+                            <p class="text-xs font-medium text-gray-900">Self-paced</p>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Recent Results -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-serif font-bold text-gray-900">Recent Results</h2>
+                                <button class="text-sm font-medium text-blue-500 hover:text-blue-600">View all</button>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
+                                        <i class="fa-solid fa-award h-4 w-4"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">Introduction to Neural Networks</p>
+                                        <p class="text-xs text-gray-500">2 hours ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-medium text-gray-600">Passed</span>
+                                        <span class="text-sm font-bold text-gray-900">78%</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div class="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600">
+                                        <i class="fa-solid fa-chart-line h-4 w-4"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">Algebra - Quadratic Equations</p>
+                                        <p class="text-xs text-gray-500">1 day ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-medium text-gray-600">Needs improvement</span>
+                                        <span class="text-sm font-bold text-gray-900">62%</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
+                                        <i class="fa-solid fa-award h-4 w-4"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-900">Logical Fallacies</p>
+                                        <p class="text-xs text-gray-500">2 days ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-medium text-gray-600">Excellent</span>
+                                        <span class="text-sm font-bold text-gray-900">91%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Weak topics -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-xl font-serif font-bold text-gray-900">Mistake Notebook</h2>
+                                <p class="text-sm text-gray-500">Topics that need your attention</p>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">Backpropagation Algorithm</p>
+                                        <p class="text-xs text-gray-500">3 days ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-gray-600">4 mistake(s)</span>
+                                        <button class="text-xs text-blue-500 hover:text-blue-600">Review</button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">Gradient Descent</p>
+                                        <p class="text-xs text-gray-500">5 days ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-gray-600">3 mistake(s)</span>
+                                        <button class="text-xs text-blue-500 hover:text-blue-600">Review</button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">Convolutional Neural Networks</p>
+                                        <p class="text-xs text-gray-500">1 week ago</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-gray-600">2 mistake(s)</span>
+                                        <button class="text-xs text-blue-500 hover:text-blue-600">Review</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Sidebar -->
+                    <div class="space-y-6">
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Assessment Stats</h2>
+                            <div class="space-y-4">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Tests Taken</span>
+                                    <span class="font-medium text-gray-900">24</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Average Score</span>
+                                    <span class="font-medium text-gray-900">76%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Best Score</span>
+                                    <span class="font-medium text-gray-900">94%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">Improvement</span>
+                                    <span class="font-medium text-gray-900 text-green-600">+12%</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+        
+        // Challenges page
+        function renderChallenges() {
+            return `
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">Challenge of the Week</h1>
+                        <p class="text-gray-600 mt-1">Test your knowledge with weekly challenges</p>
+                    </div>
+                    <button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+                        <i class="fa-solid fa-trophy h-4 w-4"></i> New Challenge
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Active Challenge -->
+                        <section class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-8 text-white shadow-lg">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <span class="text-blue-100 text-xs font-bold tracking-wider uppercase">Active Challenge</span>
+                                    <h2 class="text-2xl font-serif font-bold mt-1">Analyze a Philosophical Argument</h2>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-blue-700 px-3 py-1 rounded-full text-xs font-medium">Logic &middot; 45 min</span>
+                                    <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-medium">Deadline: Dec 20</span>
+                                </div>
+                            </div>
+                            <p class="text-blue-100/90 mb-6 line-clamp-2">
+                                Read the provided ethical dilemma and construct a well-reasoned argument. Consider multiple viewpoints, identify assumptions, and defend your position with logical reasoning.
+                            </p>
+                            <div class="space-y-4">
+                                <h3 class="text-sm font-semibold text-blue-100 mb-3">Objectives</h3>
+                                <ul class="space-y-2 text-blue-100/90">
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i>
+                                        <span>Identify logical fallacies in arguments</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i>
+                                        <span>Construct valid deductive reasoning</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i>
+                                        <span>Address counter-arguments effectively</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <button class="w-full py-3 rounded-lg bg-white text-blue-600 font-medium hover:bg-blue-50 transition-colors">
+                                Start Challenge
+                            </button>
+                        </section>
+
+                        <!-- Challenge Tasks -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Tasks</h2>
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-green-50">
+                                    <div class="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fa-solid fa-check h-4 w-4"></i>
+                                    </div>
+                                    <p class="text-sm text-gray-900 line-through">Read the ethical dilemma case study</p>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-green-50">
+                                    <div class="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center text-white flex-shrink-0">
+                                        <i class="fa-solid fa-check h-4 w-4"></i>
+                                    </div>
+                                    <p class="text-sm text-gray-900 line-through">Identify all logical fallacies</p>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-white">
+                                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0">
+                                        <span class="text-xs font-bold">3</span>
+                                    </div>
+                                    <p class="text-sm text-gray-900">Write your argument (500 words)</p>
+                                </div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-white">
+                                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0">
+                                        <span class="text-xs font-bold">4</span>
+                                    </div>
+                                    <p class="text-sm text-gray-900">Submit for evaluation</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Submission -->
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Submit Your Work</h2>
+                            <textarea class="w-full h-48 rounded-lg border border-gray-300 p-4 text-gray-900 focus:ring-2 focus:ring-blue-400 focus:border-transparent outline-none" placeholder="Type your argument here..."></textarea>
+                            <div class="mt-4 flex items-center gap-3">
+                                <p class="text-xs text-gray-500">0 / 2000 words</p>
+                                <button class="ml-auto px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+                                    <i class="fa-solid fa-paper-plane h-4 w-4 mr-2"></i> Submit
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Sidebar -->
+                    <div class="space-y-6">
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Challenge History</h2>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">Logic &amp; Reasoning Challenge</p>
+                                        <p class="text-xs text-gray-500">Dec 10</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm font-bold text-gray-900">85%</p>
+                                        <p class="text-xs text-gray-400">Completed</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">AI Ethics Challenge</p>
+                                        <p class="text-xs text-gray-500">Dec 3</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm font-bold text-gray-900">72%</p>
+                                        <p class="text-xs text-gray-400">Completed</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <div>
+                                        <p class="text-sm text-gray-900">DDCET Practice Challenge</p>
+                                        <p class="text-xs text-gray-500">Nov 26</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm font-bold text-gray-900">91%</p>
+                                        <p class="text-xs text-gray-400">Completed</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Categories</h2>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">DDCET</span>
+                                    <span class="text-gray-900 font-medium">5 challenges</span>
+                                </div>
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">AI/ML</span>
+                                    <span class="text-gray-900 font-medium">8 challenges</span>
+                                </div>
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">Programming</span>
+                                    <span class="text-gray-900 font-medium">6 challenges</span>
+                                </div>
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">Computer Science</span>
+                                    <span class="text-gray-900 font-medium">4 challenges</span>
+                                </div>
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">Logic</span>
+                                    <span class="text-gray-900 font-medium">7 challenges</span>
+                                </div>
+                                <div class="flex justify-between text-sm p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                                    <span class="text-gray-600">Philosophy</span>
+                                    <span class="text-gray-900 font-medium">6 challenges</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+        
+        // My Space page
+        function renderSpace() {
+            return `
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-serif font-bold text-gray-900">My Space</h1>
+                        <p class="text-gray-600 mt-1">Your profile, library, and settings</p>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex gap-1 border-b border-gray-200">
+                    <button onclick="switchTab('profile', this)" class="tab-btn active flex items-center gap-2 px-4 py-4 text-sm font-medium border-b-2 border-blue-500 text-blue-600">
+                        <i class="fa-solid fa-user h-4 w-4"></i> Profile
+                    </button>
+                    <button onclick="switchTab('library', this)" class="tab-btn flex items-center gap-2 px-4 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                        <i class="fa-solid fa-book-open h-4 w-4"></i> Library
+                    </button>
+                    <button onclick="switchTab('history', this)" class="tab-btn flex items-center gap-2 px-4 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                        <i class="fa-solid fa-history h-4 w-4"></i> History
+                    </button>
+                    <button onclick="switchTab('settings', this)" class="tab-btn flex items-center gap-2 px-4 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                        <i class="fa-solid fa-gear h-4 w-4"></i> Settings
+                    </button>
+                </div>
+
+                <!-- Profile Tab -->
+                <div id="tab-profile" class="tab-content bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <div class="flex items-center gap-6 mb-8">
+                        <div class="w-16 h-16 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold text-2xl">U</div>
+                        <div>
+                            <h2 class="text-xl font-serif font-bold text-gray-900">Learner Profile</h2>
+                            <p class="text-gray-500">Personal AI Teacher user</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <p class="text-sm font-medium text-gray-900 mb-1">Display Name</p>
+                            <p class="text-sm text-gray-600">Learner</p>
+                        </div>
+                        <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <p class="text-sm font-medium text-gray-900 mb-1">Study Time Goal</p>
+                            <p class="text-sm text-gray-600">2 hours per day</p>
+                        </div>
+                        <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <p class="text-sm font-medium text-gray-900 mb-1">Preferred Theme</p>
+                            <p class="text-sm text-gray-600">Light (Academic)</p>
+                        </div>
+                        <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <p class="text-sm font-medium text-gray-900 mb-1">Teaching Mode</p>
+                            <p class="text-sm text-gray-600">Beginner</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Library Tab -->
+                <div id="tab-library" class="tab-content hidden bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Library</h2>
+                    <p class="text-gray-500">Your saved lessons, bookmarks, and notes</p>
+                    <div class="mt-6 flex gap-4">
+                        <button class="flex-1 flex items-center gap-2 p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="fa-solid fa-save h-4 w-4"></i> Saved Lessons (3)
+                        </button>
+                        <button class="flex-1 flex items-center gap-2 p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="fa-solid fa-bookmark h-4 w-4"></i> Bookmarks (7)
+                        </button>
+                        <button class="flex-1 flex items-center gap-2 p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="fa-solid fa-sticky-note h-4 w-4"></i> Notes (2)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- History Tab -->
+                <div id="tab-history" class="tab-content hidden bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Learning History</h2>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <span class="text-xs font-medium text-blue-600">Lesson</span>
+                            <p class="text-sm text-gray-900">Completed: Neural Networks</p>
+                            <p class="text-xs text-gray-500">2 hours ago</p>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <span class="text-xs font-medium text-violet-600">Test</span>
+                            <p class="text-sm text-gray-900">Completed: Algebra Quiz</p>
+                            <p class="text-xs text-gray-500">5 hours ago</p>
+                            <span class="text-sm font-bold text-gray-900 ml-auto">78%</span>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <span class="text-xs font-medium text-orange-600">Challenge</span>
+                            <p class="text-sm text-gray-900">Started: Logic Challenge</p>
+                            <p class="text-xs text-gray-500">1 day ago</p>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
+                            <span class="text-xs font-medium text-blue-600">Lesson</span>
+                            <p class="text-sm text-gray-900">Completed: Python Basics</p>
+                            <p class="text-xs text-gray-500">2 days ago</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="tab-settings" class="tab-content hidden bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                    <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Settings</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Daily Study Duration</p>
+                                <p class="text-xs text-gray-500">Your daily study time goal</p>
+                            </div>
+                            <span class="text-sm text-gray-600">2 hours</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Teaching Mode</p>
+                                <p class="text-xs text-gray-500">AI Teacher explanation style</p>
+                            </div>
+                            <span class="text-sm text-gray-600">Beginner</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Theme</p>
+                                <p class="text-xs text-gray-500">Application appearance</p>
+                            </div>
+                            <span class="text-sm text-gray-600">Light</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Notifications</p>
+                                <p class="text-xs text-gray-500">Daily study reminders</p>
+                            </div>
+                            <span class="text-sm text-gray-600">On</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Timezone</p>
+                                <p class="text-xs text-gray-500">Your local timezone</p>
+                            </div>
+                            <span class="text-sm text-gray-600">Asia/Kolkata</span>
+                        </div>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <button class="w-full py-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">
+                            <i class="fa-solid fa-bell h-4 w-4 mr-2"></i> Notification Preferences
+                        </button>
+                        <button class="w-full py-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors mt-2">
+                            <i class="fa-solid fa-download h-4 w-4 mr-2"></i> Export Data
+                        </button>
+                        <button class="w-full py-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-red-600 hover:bg-red-50 transition-colors mt-2">
+                            <i class="fa-solid fa-shield-halved h-4 w-4 mr-2"></i> Privacy & Security
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function switchTab(tab, element) {
+                    document.querySelectorAll('.tab-btn').forEach(btn => {
+                        btn.classList.remove('active', 'border-blue-500', 'text-blue-600');
+                        btn.classList.add('border-transparent', 'text-gray-500');
+                    });
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    element.classList.remove('border-transparent', 'text-gray-500');
+                    element.classList.add('active', 'border-blue-500', 'text-blue-600');
+                    document.getElementById('tab-' + tab).classList.remove('hidden');
+                }
+            </script>
+            `;
+        }
+    </script>
+</body>
+</html>

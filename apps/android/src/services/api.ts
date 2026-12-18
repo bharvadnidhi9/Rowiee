@@ -24,7 +24,7 @@ import type {
   WeakTopic,
 } from '@/types/api';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.42.42.1:8000';
 const TOKEN_KEY = 'rowiee_access_token';
 
 export class ApiError extends Error {
