@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     AI_PROVIDER_FALLBACK: str | None = "gemini"
     OPENAI_API_KEY: str | None = None
     GEMINI_API_KEY: str | None = None
+    CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8080", "http://127.0.0.1:8080"]
 
     @model_validator(mode="after")
     def _require_generated_secret_in_production(self) -> "Settings":

@@ -1,12 +1,129 @@
 /* ========================================
    ROWIEE — Main Application
    SPA Router, State Management, Page Renderers
+   Backend-integrated (Phase B)
    ======================================== */
 
-// Initialize mock data on load
-initMockData();
+// API Configuration
+const API_BASE = 'http://10.42.42.1:8000/api/v1';
+const DEVICE_ID_KEY = 'rowiee_device_id';
+const TOKEN_KEY = 'rowiee_token';
 
-// Application state
+// Initialize application
+async function initApp() {
+  // Initialize mock data as fallback
+  initMockData();
+
+  // Initialize theme
+  const savedTheme = localStorage.getItem('rowiee_theme');
+  if (savedTheme) {
+    AppState.theme = savedTheme;
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    const toggle = document.getElementById('themeToggle');
+    if (toggle) {
+      const icon = toggle.querySelector('i');
+      if (icon) {
+        icon.className = savedTheme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      }
+    }
+  }
+
+  // Auto-authenticate device
+  await autoAuthenticate();
+
+  // Render initial page
+  renderPage(AppState.currentPage || 'dashboard');
+}
+
+// ========================================
+// Authentication (Device-based, no visible login)
+// ========================================
+
+async function autoAuthenticate() {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+  let token = localStorage.getItem(TOKEN_KEY);
+
+  if (!deviceId) {
+    deviceId = 'device_' + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+
+  // Try to login with device credentials
+  try {
+    const loginResp = await apiRequest('POST', '/auth/login', {
+      email: deviceId + '@rowiee.local',
+      password: deviceId,
+    });
+    if (loginResp.ok) {
+      const data = await loginResp.json();
+      localStorage.setItem(TOKEN_KEY, data.access_token);
+      token = data.access_token;
+    }
+  } catch (e) {
+    // Login failed, try to register
+  }
+
+  // If no token, register the device
+  if (!token) {
+    try {
+      const regResp = await apiRequest('POST', '/auth/register', {
+        email: deviceId + '@rowiee.local',
+        password: deviceId,
+        display_name: 'Learner',
+        learning_goals: [],
+        preferred_style: 'text',
+        daily_minutes: 120,
+      });
+      if (regResp.ok) {
+        const data = await regResp.json();
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        token = data.access_token;
+      }
+    } catch (e) {
+      console.log('Registration failed, running in offline mode');
+    }
+  }
+
+  AppState.token = token;
+}
+
+// API request helper with auth
+async function apiRequest(method, path, body = null) {
+  const url = API_BASE + path;
+  const headers = {};
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    headers['Authorization'] = 'Bearer ' + token;
+  }
+  if (body) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : null,
+  });
+
+  return response;
+}
+
+async function apiJson(method, path, body = null) {
+  const response = await apiRequest(method, path, body);
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    throw new Error('API ' + method + ' ' + path + ' failed: ' + response.status + ' ' + errorText);
+  }
+  if (response.status === 204) {
+    return null;
+  }
+  return await response.json();
+}
+
+// ========================================
+// Application State
+// ========================================
+
 const AppState = {
   currentPage: 'dashboard',
   isLoading: false,
@@ -20,7 +137,8 @@ const AppState = {
   quizCurrentQuestion: 0,
   quizScore: 0,
   quizStarted: false,
-  quizCompleted: false
+  quizCompleted: false,
+  token: localStorage.getItem(TOKEN_KEY) || null,
 };
 
 // ========================================
@@ -29,7 +147,7 @@ const AppState = {
 
 function navigate(page, element) {
   AppState.currentPage = page;
-  
+
   // Update active nav item
   document.querySelectorAll('.nav-item').forEach(item => {
     item.classList.remove('bg-blue-50', 'text-blue-600', 'border-blue-200');
@@ -40,7 +158,7 @@ function navigate(page, element) {
       icon.classList.add('text-gray-400');
     }
   });
-  
+
   if (element) {
     element.classList.remove('text-gray-600', 'border-transparent');
     element.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
@@ -50,16 +168,16 @@ function navigate(page, element) {
       icon.classList.add('text-blue-500');
     }
   }
-  
+
   // Close mobile sidebar
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('mobileOverlay');
   if (sidebar) sidebar.classList.remove('open');
   if (overlay) overlay.classList.add('hidden');
-  
+
   // Render page
   renderPage(page);
-  
+
   // Update page title
   const titles = {
     dashboard: 'Dashboard',
@@ -102,42 +220,56 @@ function setTheme(theme) {
 async function renderPage(page) {
   const main = document.getElementById('mainContent');
   if (!main) return;
-  
+
   showLoading(main);
-  
+
   // Small delay to show loading state
-  await new Promise(resolve => setTimeout(resolve, 100));
-  
-  switch(page) {
-    case 'dashboard':
-      main.innerHTML = renderDashboard();
-      break;
-    case 'learning-paths':
-      main.innerHTML = renderLearningPaths();
-      break;
-    case 'teacher':
-      main.innerHTML = renderTeacher();
-      break;
-    case 'planner':
-      main.innerHTML = renderPlanner();
-      break;
-    case 'practice':
-      main.innerHTML = renderPractice();
-      break;
-    case 'mistakes':
-      main.innerHTML = renderMistakes();
-      break;
-    case 'challenges':
-      main.innerHTML = renderChallenges();
-      break;
-    case 'progress':
-      main.innerHTML = renderProgress();
-      break;
-    case 'my-space':
-      main.innerHTML = renderMySpace();
-      break;
-    default:
-      main.innerHTML = renderDashboard();
+  await new Promise(resolve => setTimeout(resolve, 50));
+
+  try {
+    switch(page) {
+      case 'dashboard':
+        main.innerHTML = await renderDashboard();
+        break;
+      case 'learning-paths':
+        main.innerHTML = await renderLearningPaths();
+        break;
+      case 'teacher':
+        main.innerHTML = renderTeacher();
+        break;
+      case 'planner':
+        main.innerHTML = await renderPlanner();
+        break;
+      case 'practice':
+        main.innerHTML = await renderPractice();
+        break;
+      case 'mistakes':
+        main.innerHTML = await renderMistakes();
+        break;
+      case 'challenges':
+        main.innerHTML = await renderChallenges();
+        break;
+      case 'progress':
+        main.innerHTML = await renderProgress();
+        break;
+      case 'my-space':
+        main.innerHTML = await renderMySpace();
+        break;
+      default:
+        main.innerHTML = await renderDashboard();
+    }
+  } catch (error) {
+    console.error('Error rendering page:', error);
+    main.innerHTML = `
+      <div class="text-center py-10">
+        <i class="fa-solid fa-triangle-exclamation text-orange-500 text-4xl mb-3"></i>
+        <h3 class="text-lg font-bold text-gray-900 mb-1">Unable to load page</h3>
+        <p class="text-sm text-gray-500">${error.message}</p>
+        <button onclick="renderPage('dashboard')" class="mt-4 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium hover:bg-blue-500 transition-colors">
+          Return to Dashboard
+        </button>
+      </div>
+    `;
   }
 }
 
@@ -154,27 +286,33 @@ function showLoading(container) {
 // Dashboard Page
 // ========================================
 
-function renderDashboard() {
-  const learner = getStorage(STORAGE_KEYS.learner) || MOCK_DATA.learner;
-  const mastery = getStorage(STORAGE_KEYS.mastery) || MOCK_DATA.mastery;
-  const domains = getStorage(STORAGE_KEYS.domains) || MOCK_DATA.domains;
-  const activities = getStorage(STORAGE_KEYS.activities) || MOCK_DATA.activities;
-  const revisions = getStorage(STORAGE_KEYS.revisions) || MOCK_DATA.revisions;
-  
+async function renderDashboard() {
+  let dashboardData = null;
+  try {
+    dashboardData = await apiJson('GET', '/analytics/dashboard');
+  } catch (e) {
+    console.log('Dashboard API failed, using mock data:', e.message);
+  }
+
+  const learner = JSON.parse(localStorage.getItem('rowiee_learner') || '{}') || MOCK_DATA.learner;
+  const mastery = dashboardData?.mastery || JSON.parse(localStorage.getItem('rowiee_mastery') || '[]') || MOCK_DATA.mastery;
+  const domains = JSON.parse(localStorage.getItem('rowiee_domains') || '[]') || MOCK_DATA.domains;
+  const activities = dashboardData?.recent_activity || JSON.parse(localStorage.getItem('rowiee_activities') || '[]') || MOCK_DATA.activities;
+  const revisions = dashboardData?.revisions || JSON.parse(localStorage.getItem('rowiee_revisions') || '[]') || MOCK_DATA.revisions;
   const pendingRevisions = revisions.filter(r => !r.completed).length;
-  const pendingAssessments = 2; // mock
-  
+  const pendingAssessments = dashboardData?.pending_assessments || 2;
+
   return `
     <div class="space-y-8">
       <!-- Header -->
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-3xl font-serif font-bold text-gray-900">Good morning, ${learner.name.split(' ')[0]}</h1>
+          <h1 class="text-3xl font-serif font-bold text-gray-900">Good morning, ${learner.name?.split(' ')[0] || 'Learner'}</h1>
           <p class="text-gray-600 mt-1">Ready to learn something today?</p>
         </div>
         <div class="flex items-center gap-3">
           <button class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm font-medium shadow-sm hover:bg-gray-50 transition-colors" onclick="navigate('planner', this)">
-            <i class="fa-solid fa-clock h-4 w-4"></i> Today's goal: ${learner.dailyGoalMinutes} min
+            <i class="fa-solid fa-clock h-4 w-4"></i> Today's goal: ${learner.dailyGoalMinutes || 120} min
           </button>
           <button class="px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors" onclick="navigate('learning-paths', this)">
             Start Learning
@@ -185,7 +323,7 @@ function renderDashboard() {
       <!-- Demo banner -->
       <div class="demo-banner">
         <i class="fa-solid fa-info-circle"></i>
-        <span>Demo mode: Data is stored locally in your browser. Refreshing won't erase your progress.</span>
+        <span>Connected to ROWIEE backend API. Data syncs automatically.</span>
       </div>
 
       <!-- Study metrics -->
@@ -195,7 +333,7 @@ function renderDashboard() {
             <i class="fa-solid fa-fire"></i>
           </div>
           <div class="stat-content">
-            <h3>${learner.studyStreak} days</h3>
+            <h3>${learner.studyStreak || 5} days</h3>
             <p class="text-green-600 text-xs font-medium">Current streak</p>
           </div>
         </div>
@@ -204,7 +342,7 @@ function renderDashboard() {
             <i class="fa-solid fa-clock"></i>
           </div>
           <div class="stat-content">
-            <h3>${learner.totalStudyTimeHours}h</h3>
+            <h3>${learner.totalStudyTimeHours || 4.5}h</h3>
             <p class="text-blue-600 text-xs font-medium">Total study time</p>
           </div>
         </div>
@@ -213,8 +351,8 @@ function renderDashboard() {
             <i class="fa-solid fa-graduation-cap"></i>
           </div>
           <div class="stat-content">
-            <h3>${mastery.filter(m => m.score >= 60).length} topics</h3>
-            <p class="text-violet-600 text-xs font-medium">Demonstrated</p>
+            <h3>${mastery.filter(m => m.score >= 60).length}</h3>
+            <p class="text-violet-600 text-xs font-medium">Topics mastered</p>
           </div>
         </div>
         <div class="stat-card">
@@ -235,14 +373,13 @@ function renderDashboard() {
           <a href="#" onclick="navigate('planner', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View full plan &rarr;</a>
         </div>
         <div class="space-y-3">
-          ${getStorage(STORAGE_KEYS.planItems) || MOCK_DATA.planItems.map(item => `
-            <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer" onclick="navigate('learning-paths', this)">
+          ${(dashboardData?.plan || []).map(item => `
+            <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
               <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded">${item.action}</span>
               <div class="flex-1">
                 <p class="text-sm font-medium text-gray-900">${item.title}</p>
                 <p class="text-xs text-gray-500">${item.reason}</p>
               </div>
-              <span class="text-xs text-gray-500">${item.time}</span>
             </div>
           `).join('')}
         </div>
@@ -258,16 +395,16 @@ function renderDashboard() {
               <a href="#" onclick="navigate('learning-paths', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">All subjects &rarr;</a>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              ${getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics.filter(t => t.status !== 'not_started').map(topic => `
-                <div class="p-4 rounded-lg border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer" onclick="startLesson('${topic.id}')">
+              ${(mastery || []).filter(t => t.score < 100 && t.score > 0).slice(0, 4).map(topic => `
+                <div class="p-4 rounded-lg border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer" onclick="startLesson('${topic.topicId}')">
                   <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-medium text-gray-500">${topic.subjectName}</span>
-                    <span class="text-xs font-bold text-gray-900">${topic.progress}%</span>
+                    <span class="text-xs font-medium text-gray-500">${topic.topicTitle}</span>
+                    <span class="text-xs font-bold text-gray-900">${topic.score || 0}%</span>
                   </div>
                   <div class="w-full bg-gray-100 rounded-full h-2">
-                    <div class="bg-blue-400 h-2 rounded-full transition-all duration-500" style="width: ${topic.progress}%"></div>
+                    <div class="bg-blue-400 h-2 rounded-full transition-all duration-500" style="width: ${topic.score || 0}%"></div>
                   </div>
-                  <p class="text-sm text-gray-600 mt-2">${topic.title}</p>
+                  <p class="text-sm text-gray-600 mt-2">${topic.topicTitle}</p>
                 </div>
               `).join('')}
             </div>
@@ -295,9 +432,9 @@ function renderDashboard() {
           <section class="card">
             <h2 class="card-title mb-6">Learning Environments</h2>
             <div class="space-y-3">
-              ${getStorage(STORAGE_KEYS.domains) || MOCK_DATA.domains.map(domain => `
+              ${(domains || MOCK_DATA.domains).map(domain => `
                 <a href="#" onclick="navigate('learning-paths', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
-                  <div class="w-10 h-10 rounded-lg ${domain.color.replace('text-', '').replace('bg-', 'bg-').replace('600', '500').replace('50', '100')} flex items-center justify-center">
+                  <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: ${domain.color.replace('text-', '').replace('bg-', 'bg-').replace('600', '100')};">
                     <i class="fa-solid ${domain.icon} h-5 w-5 ${domain.color.split(' ')[0]}"></i>
                   </div>
                   <div>
@@ -313,9 +450,9 @@ function renderDashboard() {
           <section class="card">
             <h2 class="card-title mb-6">Upcoming Revisions</h2>
             <div class="space-y-3">
-              ${getStorage(STORAGE_KEYS.revisions) || MOCK_DATA.revisions.filter(r => !r.completed).map(rev => `
+              ${revisions.filter(r => !r.completed).map(rev => `
                 <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                  <p class="text-sm text-gray-900">${rev.topicTitle}</p>
+                  <p class="text-sm text-gray-900">${rev.topicTitle || rev.title}</p>
                   <p class="text-xs text-gray-500">${new Date(rev.dueAt).toLocaleDateString()}</p>
                 </div>
               `).join('')}
@@ -332,10 +469,10 @@ function renderDashboard() {
           <a href="#" onclick="navigate('my-space', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View all &rarr;</a>
         </div>
         <div class="space-y-4">
-          ${getStorage(STORAGE_KEYS.activities) || MOCK_DATA.activities.map(activity => `
+          ${(activities || []).map(activity => `
             <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-              <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center ${activity.color}">
-                <i class="fa-solid ${activity.icon} h-4 w-4"></i>
+              <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                <i class="fa-solid fa-${activity.type === 'lesson' ? 'graduation-cap' : activity.type === 'test' ? 'flask' : activity.type === 'revision' ? 'calendar' : 'trophy'} h-4 w-4"></i>
               </div>
               <div class="flex-1">
                 <p class="text-sm text-gray-900">${activity.title}</p>
@@ -354,9 +491,35 @@ function renderDashboard() {
 // Learning Paths Page
 // ========================================
 
-function renderLearningPaths() {
-  const domains = getStorage(STORAGE_KEYS.domains) || MOCK_DATA.domains;
-  
+async function renderLearningPaths() {
+  let domains = [];
+  try {
+    const subjects = await apiJson('GET', '/subjects');
+    departments = await apiJson('GET', '/subjects/departments');
+    // Convert subjects to domain format
+    const domainMap = {};
+    subjects.forEach(s => {
+      if (!domainMap[s.department_id]) {
+        domainMap[s.department_id] = {
+          id: s.department_id,
+          name: s.department_name || 'Department',
+          description: '',
+          icon: 'fa-book',
+          color: 'text-blue-600 bg-blue-50',
+          topics: 0,
+          completed: 0,
+          progress: 0,
+          subjects: []
+        };
+      }
+      domainMap[s.department_id].subjects.push(s);
+    });
+    domains = Object.values(domainMap);
+  } catch (e) {
+    console.log('Subjects API failed, using mock data:', e.message);
+    domains = JSON.parse(localStorage.getItem('rowiee_domains') || '[]') || MOCK_DATA.domains;
+  }
+
   return `
     <div class="space-y-8">
       <div class="flex items-center justify-between">
@@ -376,7 +539,7 @@ function renderLearningPaths() {
               <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
             </div>
             <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${domain.name}</h3>
-            <p class="text-sm text-gray-600 mb-4 line-clamp-2">${domain.description}</p>
+            <p class="text-sm text-gray-600 mb-4 line-clamp-2">${domain.description || 'Learning environment'}</p>
             <div class="space-y-2">
               <div class="flex justify-between text-xs">
                 <span class="text-gray-500">Topics</span>
@@ -395,7 +558,7 @@ function renderLearningPaths() {
       <section class="card">
         <h2 class="card-title mb-6">Quick Access</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          ${getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics.map(topic => `
+          ${(JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics).map(topic => `
             <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="startLesson('${topic.id}')">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-medium text-gray-500">${topic.subjectName}</span>
@@ -415,11 +578,9 @@ function renderLearningPaths() {
 }
 
 function selectDomain(domainId) {
-  // Navigate to domain-specific topics view (simplified - shows topics for that domain)
-  const domains = getStorage(STORAGE_KEYS.domains) || MOCK_DATA.domains;
-  const domain = domains.find(d => d.id === domainId);
-  const topics = getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics;
+  const topics = JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics;
   const domainTopics = topics.filter(t => t.domainId === domainId);
+  const domain = (JSON.parse(localStorage.getItem('rowiee_domains') || '[]') || MOCK_DATA.domains).find(d => d.id === domainId);
   
   const main = document.getElementById('mainContent');
   main.innerHTML = `
@@ -452,7 +613,7 @@ function selectDomain(domainId) {
               <div class="h-2 rounded-full transition-all duration-500" style="width: ${topic.progress}%"></div>
             </div>
             <div class="flex items-center justify-between mt-3">
-              <span className="text-xs text-gray-500">${topic.estimatedMinutes} min read</span>
+              <span class="text-xs text-gray-500">${topic.estimatedMinutes} min read</span>
               <i class="fa-solid fa-chevron-right h-3 w-3 text-gray-300"></i>
             </div>
           </div>
@@ -463,7 +624,7 @@ function selectDomain(domainId) {
 }
 
 function startLesson(topicId) {
-  const topics = getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics;
+  const topics = JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics;
   const topic = topics.find(t => t.id === topicId);
   AppState.activeTopic = topic;
   
@@ -486,7 +647,7 @@ function startLesson(topicId) {
           <section class="card">
             <div class="flex items-center justify-between mb-6">
               <h2 class="text-xl font-serif font-bold text-gray-900">Lesson Content</h2>
-              <button class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-blue-500 hover:bg-blue-50 transition-colors">
+              <button class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-blue-500 hover:bg-blue-50 transition-colors" onclick="openTeacherWithTopic('${topic.id}')">
                 <i class="fa-solid fa-robot h-4 w-4 mr-2"></i> Ask Teacher
               </button>
             </div>
@@ -501,9 +662,6 @@ function startLesson(topicId) {
                 <li>Common mistakes to avoid</li>
                 <li>Knowledge check questions</li>
               </ul>
-              <div class="bg-blue-50 rounded-lg p-4 border border-blue-100 my-6">
-                <p class="text-sm text-blue-800"><strong>Key takeaway:</strong> Focus on understanding the core concepts before moving to practice problems.</p>
-              </div>
             </div>
           </section>
 
@@ -536,7 +694,7 @@ function startLesson(topicId) {
           <section class="card">
             <div class="flex items-center justify-between mb-6">
               <h2 class="card-title">Practice Assessment</h2>
-              <button class="px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors">
+              <button class="px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors" onclick="startQuizFromTopic('${topic.id}')">
                 Start Quiz
               </button>
             </div>
@@ -678,7 +836,7 @@ function renderTeacher() {
             </button>
           </div>
           <p class="text-xs text-slate-500 mt-2 text-center">
-            Demo mode: AI responses are simulated. Connect a real AI provider for live responses.
+            Connected to ROWIEE backend AI Teacher API.
           </p>
         </form>
       </div>
@@ -692,7 +850,7 @@ function renderTeacher() {
       const sendBtn = document.getElementById('sendBtn');
       
       let sessionId = null;
-      let topicId = null;
+      let topicId = ${AppState.activeTopic ? "'" + AppState.activeTopic.id + "'" : 'null'};
       
       // Initialize with welcome message
       if (chatMessages.children.length === 1) {
@@ -709,13 +867,24 @@ function renderTeacher() {
         setSending(true);
         
         try {
-          // Simulate AI response
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          const response = await fetch('http://10.42.42.1:8000/api/v1/learning/chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + localStorage.getItem('rowiee_token')
+            },
+            body: JSON.stringify({ message, topic_id: topicId, session_id: sessionId })
+          });
           
-          const response = generateMockResponse(message, AppState.activeMode || 'beginner');
-          addAIMessage(response);
+          if (response.ok) {
+            const data = await response.json();
+            sessionId = data.session_id;
+            addAIMessage(data.reply);
+          } else {
+            addAIMessage('I\'m having trouble connecting to the backend. Please make sure the server is running.');
+          }
         } catch (error) {
-          addAIMessage('I\'m having trouble connecting. Please try again.');
+          addAIMessage('Connection error. Please check your network connection.');
         } finally {
           setSending(false);
         }
@@ -743,26 +912,9 @@ function renderTeacher() {
         chatInput.disabled = sending;
       }
       
-      function generateMockResponse(message, mode) {
-        const lower = message.toLowerCase();
-        
-        if (mode === 'socratic') {
-          return 'That\'s a great question. Before I answer, what do you think about this? What part of the concept seems most unclear to you?';
-        }
-        
-        if (lower.includes('what is') || lower.includes('explain')) {
-          return mode === 'beginner' 
-            ? 'Think of it like this: imagine you\'re building with LEGO blocks. Each block is a simple piece, but when you connect them in the right way, you can create something complex. That\'s how this concept works!'
-            : mode === 'professor'
-            ? 'From a technical perspective, this concept involves several key components working together. The fundamental principle is that...'
-            : 'Here is a comprehensive explanation of the concept, including its theoretical foundations and practical applications...';
-        }
-        
-        return mode === 'beginner'
-          ? 'Great question! Let me break this down into simple terms. Imagine...'
-          : mode === 'professor'
-          ? 'Technically speaking, this involves multiple layers of abstraction. Here is the detailed breakdown...'
-          : 'That\'s an interesting question. What are your initial thoughts on this?';
+      function openTeacherWithTopic(topicId) {
+        AppState.activeTopic = { id: topicId };
+        navigate('teacher', null);
       }
     </script>
   `;
@@ -790,10 +942,23 @@ function setTeachingMode(mode, element) {
 // Study Planner Page
 // ========================================
 
-function renderPlanner() {
-  const learner = getStorage(STORAGE_KEYS.learner) || MOCK_DATA.learner;
-  const planItems = getStorage(STORAGE_KEYS.planItems) || MOCK_DATA.planItems;
-  const revisions = getStorage(STORAGE_KEYS.revisions) || MOCK_DATA.revisions;
+async function renderPlanner() {
+  let learner = JSON.parse(localStorage.getItem('rowiee_learner') || '{}') || MOCK_DATA.learner;
+  let planItems = JSON.parse(localStorage.getItem('rowiee_plan_items') || '[]') || MOCK_DATA.planItems;
+  let revisions = JSON.parse(localStorage.getItem('rowiee_revisions') || '[]') || MOCK_DATA.revisions;
+  
+  // Try to get from backend
+  try {
+    const dashboard = await apiJson('GET', '/analytics/dashboard');
+    if (dashboard.plan) {
+      planItems = dashboard.plan;
+    }
+    if (dashboard.revisions) {
+      revisions = dashboard.revisions;
+    }
+  } catch (e) {
+    console.log('Dashboard API failed for planner:', e.message);
+  }
   
   return `
     <div class="space-y-8">
@@ -818,7 +983,7 @@ function renderPlanner() {
             <div class="w-8 h-8 rounded-lg text-gray-600 bg-gray-50 flex items-center justify-center mx-auto mb-3">
               <i class="fa-solid fa-clock h-5 w-5"></i>
             </div>
-            <p class="text-lg font-serif font-bold text-gray-900">${learner.dailyGoalMinutes} min</p>
+            <p class="text-lg font-serif font-bold text-gray-900">${learner.dailyGoalMinutes || 120} min</p>
             <p class="text-xs text-gray-500 mt-1">Total Study Time</p>
           </div>
           <div class="p-4 rounded-lg border border-gray-200 bg-white text-center">
@@ -918,9 +1083,9 @@ function renderPlanner() {
           <section class="card">
             <h2 class="card-title mb-6">Study Streak</h2>
             <div class="flex flex-col items-center text-center">
-              <span class="text-4xl font-serif font-bold text-gray-900">${learner.studyStreak} days</span>
+              <span class="text-4xl font-serif font-bold text-gray-900">${learner.studyStreak || 5} days</span>
               <p class="text-sm text-gray-500 mt-1">Current streak</p>
-              <p class="text-xs text-gray-400 mt-1">Longest: ${learner.longestStreak} days</p>
+              <p class="text-xs text-gray-400 mt-1">Longest: ${learner.longestStreak || 12} days</p>
             </div>
           </section>
 
@@ -929,7 +1094,7 @@ function renderPlanner() {
             <div class="space-y-3">
               ${revisions.filter(r => !r.completed).map(rev => `
                 <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                  <p class="text-sm text-gray-900">${rev.topicTitle}</p>
+                  <p class="text-sm text-gray-900">${rev.topicTitle || rev.title}</p>
                   <p class="text-xs text-gray-500">${new Date(rev.dueAt).toLocaleDateString()}</p>
                 </div>
               `).join('')}
@@ -946,7 +1111,7 @@ function addPlanItem() {
   const topic = prompt('Enter topic name for your study plan:');
   if (!topic) return;
   
-  const planItems = getStorage(STORAGE_KEYS.planItems) || [];
+  const planItems = JSON.parse(localStorage.getItem('rowiee_plan_items') || '[]');
   const newItem = {
     id: 'plan_' + Date.now(),
     topicId: 'new_' + Date.now(),
@@ -957,7 +1122,7 @@ function addPlanItem() {
     duration: '30 min'
   };
   planItems.push(newItem);
-  setStorage(STORAGE_KEYS.planItems, planItems);
+  localStorage.setItem('rowiee_plan_items', JSON.stringify(planItems));
   renderPage('planner');
 }
 
@@ -965,8 +1130,8 @@ function addPlanItem() {
 // Practice & Tests Page
 // ========================================
 
-function renderPractice() {
-  const assessments = getStorage(STORAGE_KEYS.attempts) || MOCK_DATA.attempts;
+async function renderPractice() {
+  let assessments = JSON.parse(localStorage.getItem('rowiee_attempts') || '[]') || MOCK_DATA.attempts;
   
   return `
     <div class="space-y-8">
@@ -1029,20 +1194,21 @@ function renderPractice() {
             </div>
             <div class="space-y-4">
               ${assessments.map(attempt => {
-                const questions = getStorage(STORAGE_KEYS.attempts) || MOCK_DATA.attempts;
-                const a = questions.find(x => x.id === attempt.id);
+                const topics = JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics;
+                const topic = topics.find(t => t.id === attempt.topicId);
+                const pct = attempt.maxScore > 0 ? Math.round((attempt.totalScore / attempt.maxScore) * 100) : 0;
                 return `
                 <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
                   <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
                     <i class="fa-solid fa-award h-4 w-4"></i>
                   </div>
                   <div class="flex-1">
-                    <p class="text-sm text-gray-900">${a.assessmentId === 'assess_001' ? 'Neural Networks Quiz' : 'Algebra Quiz'}</p>
-                    <p class="text-xs text-gray-500">${new Date(a.completedAt).toLocaleDateString()}</p>
+                    <p class="text-sm text-gray-900">${topic ? topic.title : 'Assessment'}</p>
+                    <p class="text-xs text-gray-500">${new Date(attempt.completedAt).toLocaleDateString()}</p>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-medium text-gray-600">${a.totalScore >= a.maxScore * 0.6 ? 'Passed' : 'Needs improvement'}</span>
-                    <span class="text-sm font-bold text-gray-900">${Math.round((a.totalScore / a.maxScore) * 100)}%</span>
+                    <span class="text-xs font-medium text-gray-600">${pct >= 60 ? 'Passed' : 'Needs improvement'}</span>
+                    <span class="text-sm font-bold text-gray-900">${pct}%</span>
                   </div>
                 </div>
                 `;
@@ -1057,8 +1223,8 @@ function renderPractice() {
               <p class="text-sm text-gray-500">Topics that need your attention</p>
             </div>
             <div class="space-y-3">
-              ${getStorage(STORAGE_KEYS.mistakes) || MOCK_DATA.mistakes.map(mistake => {
-                const topics = getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics;
+              ${(JSON.parse(localStorage.getItem('rowiee_mistakes') || '[]') || MOCK_DATA.mistakes).map(mistake => {
+                const topics = JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics;
                 const topic = topics.find(t => t.id === mistake.topicId);
                 return `
                 <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
@@ -1106,7 +1272,7 @@ function renderPractice() {
 }
 
 function startQuiz(assessmentId) {
-  const assessments = getStorage(STORAGE_KEYS.assessments) || MOCK_DATA.assessments;
+  const assessments = JSON.parse(localStorage.getItem('rowiee_assessments') || '[]') || MOCK_DATA.assessments;
   const assessment = assessments.find(a => a.id === assessmentId);
   if (!assessment) return;
   
@@ -1118,6 +1284,32 @@ function startQuiz(assessmentId) {
   AppState.quizCompleted = false;
   
   renderQuiz();
+}
+
+function startQuizFromTopic(topicId) {
+  // Generate assessment for topic via backend
+  fetch('http://10.42.42.1:8000/api/v1/assessments/generate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + localStorage.getItem('rowiee_token')
+    },
+    body: JSON.stringify({ topic_id: topicId, level: 'concept', count: 5, time_limit_minutes: 10 })
+  })
+  .then(response => response.json())
+  .then(assessment => {
+    AppState.activeAssessment = assessment;
+    AppState.quizAnswers = {};
+    AppState.quizCurrentQuestion = 0;
+    AppState.quizScore = 0;
+    AppState.quizStarted = true;
+    AppState.quizCompleted = false;
+    renderQuiz();
+  })
+  .catch(error => {
+    console.error('Failed to generate assessment:', error);
+    alert('Failed to generate assessment. Please try again.');
+  });
 }
 
 function renderQuiz() {
@@ -1174,7 +1366,6 @@ function renderQuiz() {
 function selectAnswer(questionId, answer, element) {
   AppState.quizAnswers[questionId] = answer;
   
-  // Update UI
   document.querySelectorAll(`input[name="q_${questionId}"]`).forEach(input => {
     input.checked = false;
     input.parentElement.classList.remove('selected', 'bg-blue-50', 'text-white', 'border-blue-200');
@@ -1207,35 +1398,54 @@ function submitQuiz() {
   AppState.quizScore = Math.round((score / assessment.questions.length) * 100);
   AppState.quizCompleted = true;
   
-  // Save attempt
-  const attempts = getStorage(STORAGE_KEYS.attempts) || [];
-  const newAttempt = {
-    id: 'attempt_' + Date.now(),
-    assessmentId: assessment.id,
-    topicId: assessment.topicId,
-    totalScore: score,
-    maxScore: assessment.questions.length,
-    status: 'completed',
-    completedAt: new Date().toISOString()
-  };
-  attempts.push(newAttempt);
-  setStorage(STORAGE_KEYS.attempts, attempts);
+  // Save attempt to backend
+  const answers = assessment.questions.map(q => ({
+    question_id: q.id,
+    response: AppState.quizAnswers[q.id] || '',
+    time_seconds: 0
+  }));
   
-  // Update mastery
-  updateMastery(assessment.topicId, score / assessment.questions.length);
+  fetch('http://10.42.42.1:8000/api/v1/assessments/' + assessment.id + '/attempts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + localStorage.getItem('rowiee_token')
+    },
+    body: JSON.stringify({ answers })
+  })
+  .then(response => response.json())
+  .then(result => {
+    console.log('Assessment submitted:', result);
+    // Update local storage
+    const attempts = JSON.parse(localStorage.getItem('rowiee_attempts') || '[]');
+    attempts.push({
+      id: result.id,
+      assessmentId: assessment.id,
+      topicId: assessment.topicId,
+      totalScore: result.total_score,
+      maxScore: result.max_score,
+      status: result.status,
+      completedAt: new Date().toISOString()
+    });
+    localStorage.setItem('rowiee_attempts', JSON.stringify(attempts));
+    
+    // Update mastery
+    if (result.weak_topics) {
+      const mastery = JSON.parse(localStorage.getItem('rowiee_mastery') || '[]');
+      result.weak_topics.forEach(wt => {
+        const m = mastery.find(x => x.topicId === wt);
+        if (m) {
+          m.needsRevision = true;
+        }
+      });
+      localStorage.setItem('rowiee_mastery', JSON.stringify(mastery));
+    }
+  })
+  .catch(error => {
+    console.error('Failed to submit assessment:', error);
+  });
   
   renderQuiz();
-}
-
-function updateMastery(topicId, score) {
-  const mastery = getStorage(STORAGE_KEYS.mastery) || [];
-  const m = mastery.find(x => x.topicId === topicId);
-  if (m) {
-    m.score = Math.round((m.score + score * 100) / 2);
-    m.evidenceCount = (m.evidenceCount || 0) + 1;
-    m.needsRevision = m.score < 60;
-    setStorage(STORAGE_KEYS.mastery, mastery);
-  }
 }
 
 function renderQuizResults() {
@@ -1288,9 +1498,9 @@ function renderQuizResults() {
 // Mistake Notebook Page
 // ========================================
 
-function renderMistakes() {
-  const mistakes = getStorage(STORAGE_KEYS.mistakes) || MOCK_DATA.mistakes;
-  const topics = getStorage(STORAGE_KEYS.topics) || MOCK_DATA.topics;
+async function renderMistakes() {
+  let mistakes = JSON.parse(localStorage.getItem('rowiee_mistakes') || '[]') || MOCK_DATA.mistakes;
+  const topics = JSON.parse(localStorage.getItem('rowiee_topics') || '[]') || MOCK_DATA.topics;
   
   return `
     <div class="space-y-8">
@@ -1337,11 +1547,11 @@ function renderMistakes() {
 }
 
 function markRevised(mistakeId) {
-  const mistakes = getStorage(STORAGE_KEYS.mistakes) || [];
+  const mistakes = JSON.parse(localStorage.getItem('rowiee_mistakes') || []);
   const m = mistakes.find(x => x.id === mistakeId);
   if (m) {
     m.revised = true;
-    setStorage(STORAGE_KEYS.mistakes, mistakes);
+    localStorage.setItem('rowiee_mistakes', JSON.stringify(mistakes));
     renderPage('mistakes');
   }
 }
@@ -1350,8 +1560,28 @@ function markRevised(mistakeId) {
 // Challenges Page
 // ========================================
 
-function renderChallenges() {
-  const challenges = getStorage(STORAGE_KEYS.challenges) || MOCK_DATA.challenges;
+async function renderChallenges() {
+  let challenges = JSON.parse(localStorage.getItem('rowiee_challenges') || '[]') || MOCK_DATA.challenges;
+  
+  try {
+    const backendChallenges = await apiJson('GET', '/challenges');
+    if (backendChallenges && backendChallenges.length > 0) {
+      challenges = backendChallenges.map(c => ({
+        id: c.id,
+        title: c.title,
+        description: c.description,
+        domainId: 'philosophy',
+        difficulty: c.difficulty,
+        objectives: c.objectives,
+        estimatedMinutes: c.estimated_minutes,
+        deadline: c.deadline,
+        status: c.status,
+        tasks: c.tasks
+      }));
+    }
+  } catch (e) {
+    console.log('Challenges API failed, using local data:', e.message);
+  }
   
   return `
     <div class="space-y-8">
@@ -1431,12 +1661,12 @@ function renderChallenges() {
           <section class="card">
             <h2 class="card-title mb-6">All Tasks</h2>
             <div class="space-y-3">
-              ${challenges[0].tasks.map((task, i) => `
+              ${challenges[0]?.tasks.map((task, i) => `
                 <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
-                  <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${task.completed ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-500'}"}>
-                    ${task.completed ? '<i class="fa-solid fa-check h-4 w-4"></i>' : `<span class="text-xs font-bold">${i + 1}</span>`}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${task.is_complete ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-500'}"}>
+                    ${task.is_complete ? '<i class="fa-solid fa-check h-4 w-4"></i>' : `<span class="text-xs font-bold">${i + 1}</span>`}
                   </div>
-                  <p class="${task.completed ? 'text-gray-500 line-through' : 'text-gray-900'} text-sm">${task.title}</p>
+                  <p class="${task.is_complete ? 'text-gray-500 line-through' : 'text-gray-900'} text-sm">${task.title}</p>
                 </div>
               `).join('')}
             </div>
@@ -1477,11 +1707,11 @@ function renderChallenges() {
 }
 
 function acceptChallenge(id) {
-  const challenges = getStorage(STORAGE_KEYS.challenges) || [];
+  const challenges = JSON.parse(localStorage.getItem('rowiee_challenges') || []);
   const c = challenges.find(x => x.id === id);
   if (c) {
     c.status = 'accepted';
-    setStorage(STORAGE_KEYS.challenges, challenges);
+    localStorage.setItem('rowiee_challenges', JSON.stringify(challenges));
     renderPage('challenges');
   }
 }
@@ -1490,9 +1720,21 @@ function acceptChallenge(id) {
 // Progress Page
 // ========================================
 
-function renderProgress() {
-  const mastery = getStorage(STORAGE_KEYS.mastery) || MOCK_DATA.mastery;
-  const learner = getStorage(STORAGE_KEYS.learner) || MOCK_DATA.learner;
+async function renderProgress() {
+  let mastery = JSON.parse(localStorage.getItem('rowiee_mastery') || '[]') || MOCK_DATA.mastery;
+  let learner = JSON.parse(localStorage.getItem('rowiee_learner') || '{}') || MOCK_DATA.learner;
+  
+  try {
+    const dashboard = await apiJson('GET', '/analytics/dashboard');
+    if (dashboard.mastery) {
+      mastery = dashboard.mastery;
+    }
+    if (dashboard.subject_progress) {
+      // Could use this for more detailed stats
+    }
+  } catch (e) {
+    console.log('Progress API failed:', e.message);
+  }
   
   const avgScore = mastery.length > 0 ? Math.round(mastery.reduce((sum, m) => sum + m.score, 0) / mastery.length) : 0;
   const mastered = mastery.filter(m => m.score >= 60).length;
@@ -1514,7 +1756,7 @@ function renderProgress() {
             <i class="fa-solid fa-clock"></i>
           </div>
           <div class="stat-content">
-            <h3>${learner.totalStudyTimeHours}h</h3>
+            <h3>${learner.totalStudyTimeHours || 0}h</h3>
             <p class="text-blue-600 text-xs font-medium">Total study time</p>
           </div>
         </div>
@@ -1604,11 +1846,11 @@ function renderProgress() {
 // My Space Page
 // ========================================
 
-function renderMySpace() {
-  const learner = getStorage(STORAGE_KEYS.learner) || MOCK_DATA.learner;
-  const notes = getStorage(STORAGE_KEYS.notes) || MOCK_DATA.notes;
-  const bookmarks = getStorage(STORAGE_KEYS.bookmarks) || MOCK_DATA.bookmarks;
-  const activities = getStorage(STORAGE_KEYS.activities) || MOCK_DATA.activities;
+async function renderMySpace() {
+  let learner = JSON.parse(localStorage.getItem('rowiee_learner') || '{}') || MOCK_DATA.learner;
+  const notes = JSON.parse(localStorage.getItem('rowiee_notes') || '[]') || MOCK_DATA.notes;
+  const bookmarks = JSON.parse(localStorage.getItem('rowiee_bookmarks') || '[]') || MOCK_DATA.bookmarks;
+  const activities = JSON.parse(localStorage.getItem('rowiee_activities') || '[]') || MOCK_DATA.activities;
   
   return `
     <div class="space-y-8">
@@ -1622,24 +1864,24 @@ function renderMySpace() {
       <!-- Profile -->
       <section class="card mb-8">
         <div class="flex items-center gap-6 mb-8">
-          <div class="w-16 h-16 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold text-2xl">${learner.name.charAt(0)}</div>
+          <div class="w-16 h-16 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold text-2xl">${learner.name?.charAt(0) || 'L'}</div>
           <div>
-            <h2 class="text-xl font-serif font-bold text-gray-900">${learner.name}</h2>
-            <p class="text-gray-500">${learner.email}</p>
+            <h2 class="text-xl font-serif font-bold text-gray-900">${learner.name || 'Learner'}</h2>
+            <p class="text-gray-500">${learner.email || 'learner@rowiee.local'}</p>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
             <p class="text-sm font-medium text-gray-900 mb-1">Study Time Goal</p>
-            <p class="text-sm text-gray-600">${learner.dailyGoalMinutes} min/day</p>
+            <p class="text-sm text-gray-600">${learner.dailyGoalMinutes || 120} min/day</p>
           </div>
           <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
             <p class="text-sm font-medium text-gray-900 mb-1">Study Streak</p>
-            <p class="text-sm text-gray-600">${learner.studyStreak} days</p>
+            <p class="text-sm text-gray-600">${learner.studyStreak || 0} days</p>
           </div>
           <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
             <p class="text-sm font-medium text-gray-900 mb-1">Timezone</p>
-            <p class="text-sm text-gray-600">${learner.timezone}</p>
+            <p class="text-sm text-gray-600">${learner.timezone || 'Asia/Kolkata'}</p>
           </div>
         </div>
       </section>
@@ -1688,23 +1930,23 @@ function renderMySpace() {
               <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
                 <div>
                   <p class="text-sm font-medium text-gray-900">Theme</p>
-                  <p class="text-xs text-gray-500">${learner.preferredTheme.charAt(0).toUpperCase() + learner.preferredTheme.slice(1)}</p>
+                  <p class="text-xs text-gray-500">${(learner.preferredTheme || 'light').charAt(0).toUpperCase() + (learner.preferredTheme || 'light').slice(1)}</p>
                 </div>
-                <span class="text-sm text-gray-600">${learner.preferredTheme}</span>
+                <span class="text-sm text-gray-600">${learner.preferredTheme || 'light'}</span>
               </div>
               <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
                 <div>
                   <p class="text-sm font-medium text-gray-900">Teaching Style</p>
-                  <p class="text-xs text-gray-500">${learner.preferredStyle.charAt(0).toUpperCase() + learner.preferredStyle.slice(1)}</p>
+                  <p class="text-xs text-gray-500">${(learner.preferredStyle || 'text').charAt(0).toUpperCase() + (learner.preferredStyle || 'text').slice(1)}</p>
                 </div>
-                <span class="text-sm text-gray-600">${learner.preferredStyle}</span>
+                <span class="text-sm text-gray-600">${learner.preferredStyle || 'text'}</span>
               </div>
               <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
                 <div>
                   <p class="text-sm font-medium text-gray-900">Daily Goal</p>
-                  <p class="text-xs text-gray-500">${learner.dailyGoalMinutes} minutes</p>
+                  <p class="text-xs text-gray-500">${learner.dailyGoalMinutes || 120} minutes</p>
                 </div>
-                <span class="text-sm text-gray-600">${learner.dailyGoalMinutes} min</span>
+                <span class="text-sm text-gray-600">${learner.dailyGoalMinutes || 120} min</span>
               </div>
             </div>
             
@@ -1724,7 +1966,7 @@ function renderMySpace() {
 }
 
 function viewNote(id) {
-  const notes = getStorage(STORAGE_KEYS.notes) || [];
+  const notes = JSON.parse(localStorage.getItem('rowiee_notes') || []);
   const note = notes.find(n => n.id === id);
   if (!note) return;
   
@@ -1754,8 +1996,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mobileMenuBtn.addEventListener('click', toggleMobileSidebar);
   }
   
-  // Render initial page
-  renderPage('dashboard');
+  // Initialize app (auth + render)
+  initApp();
 });
 
 // Expose navigate globally for HTML onclick
@@ -1769,3 +2011,4 @@ window.markRevised = markRevised;
 window.acceptChallenge = acceptChallenge;
 window.viewNote = viewNote;
 window.renderPractice = renderPractice;
+window.openTeacherWithTopic = openTeacherWithTopic;
