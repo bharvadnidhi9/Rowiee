@@ -160,3 +160,68 @@ Connect the frontend to the FastAPI backend with real API calls, CORS, and devic
 
 ### Git Commit
 - Commit: `e269084 feat: integrate frontend with FastAPI backend (CORS, auth, API calls)` (pushed)
+
+---
+
+## 2026-12-17 | Phase: R1 — Backend Connection (Phase B Start)
+
+### Objective
+Connect frontend to FastAPI backend with typed API client, remove mock data from runtime, add CORS, /api/status endpoint, Docker Compose, doctor script, and connection status indicator.
+
+### Features/Files Changed
+- Modified `backend/app/main.py` — Added CORS middleware with configurable origins
+- Modified `backend/app/core/config.py` — Added CORS_ORIGINS setting
+- Modified `backend/app/api/config.py` — Added `/api/v1/config/status` endpoint returning DB status, AI provider, AI configured status
+- Modified `backend/app/schemas/dto.py` — Added `StatusOut` Pydantic schema
+- Created `backend/.env.example` — Placeholder environment configuration
+- Created `backend/Dockerfile` — Multi-stage Docker build for backend
+- Created `docker-compose.yml` — PostgreSQL + backend + frontend in one command
+- Created `scripts/doctor` — Health check script verifying DB, backend, frontend, secrets
+- Created `web/static/js/api.js` — Typed API client with retry, timeout, auth headers
+- Modified `web/static/js/app.js` — Rewrote to use API client instead of mock data; added connection status indicator
+- Modified `web/static/index.html` — Added api.js script tag, connection status indicator in top bar
+- Updated `docs/DAILY_DEVELOPMENT_LOG.md` — R1 completion entry
+
+### Features Implemented
+- **Backend `/api/v1/config/status`** — Returns `status`, `database`, `ai_provider`, `ai_configured`, `version`
+- **CORS** — Configured for frontend origins (3000, 8080)
+- **Typed API client** — `web/static/js/api.js` with retry, timeout, auth headers, error handling
+- **Connection status indicator** — Visible in top bar showing Connected/Disconnected state
+- **Error states** — All page renderers show error UI when API calls fail
+- **No mock data in runtime** — All data comes from backend API; mock-data.js no longer imported
+- **Docker Compose** — `docker-compose.yml` starts PostgreSQL + backend + frontend with one command
+- **Doctor script** — `scripts/doctor` checks DB, backend health, /api/v1/config/status, frontend, env config
+
+### Backend Endpoints Integrated
+- `GET /api/v1/config/status` — Backend health, DB status, AI provider status
+- `GET /api/v1/config/providers` — AI provider capabilities
+- `GET /api/v1/health` — Basic health check
+- `GET /api/v1/analytics/dashboard` — Dashboard data
+- `GET /api/v1/subjects/departments` — Departments
+- `GET /api/v1/subjects` — Subjects
+- `POST /assessments/generate` — Assessment generation
+- `POST /assessments/{id}/attempts` — Assessment submission
+- `POST /learning/chat` — AI Teacher conversation
+- `GET /challenges` — Weekly challenges
+
+### Tests Executed
+- Backend health check: ✅ `http://127.0.0.1:8000/health` returns OK
+- Backend status endpoint: ✅ `http://127.0.0.1:8000/api/v1/config/status` returns DB: true, AI configured: false
+- Frontend HTML loads: ✅ `http://localhost:8080/index.html` returns 200 with all nav links
+- JavaScript syntax: ✅ `app.js` and `api.js` pass `node --check`
+
+### Known Issues
+- Backend uses SQLite (not PostgreSQL) — Docker Compose configures PostgreSQL but local dev uses SQLite
+- No live AI provider keys configured — `ai_configured: false` in status response
+- Node.js v26 incompatible with Next.js 14 build — static HTML/JS SPA used instead
+- Next.js source files in `web/app/` remain as skeleton for future migration
+
+### Next Task
+- Run Playwright E2E tests for critical user journeys
+- Capture screenshots of all pages
+- Prepare Phase A checkpoint for review
+
+### Git Commit
+- Commit: `3ce7c3b feat: rewrite app.js to use backend API client instead of mock data` (pushed)
+- Commit: `9117ffe feat: add Docker Compose, backend Dockerfile, and doctor script` (pushed)
+
