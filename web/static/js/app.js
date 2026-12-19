@@ -3,6 +3,7 @@
    SPA Router, State Management, Page Renderers
    Backend-integrated (Phase B)
    All data comes from the FastAPI backend via api.js.
+   Empty-first: no preset content, no mock data in runtime.
    ======================================== */
 
 // Application state
@@ -13,14 +14,11 @@ const AppState = {
   theme: localStorage.getItem('rowiee_theme') || 'light',
   chatMessages: [],
   isChatSending: false,
+  activeSpace: null,
+  activeSubject: null,
+  activeChapter: null,
   activeTopic: null,
-  activeAssessment: null,
-  activeChallenge: null,
-  quizAnswers: {},
-  quizCurrentQuestion: 0,
-  quizScore: 0,
-  quizStarted: false,
-  quizCompleted: false,
+  activeNote: null,
   token: localStorage.getItem('rowiee_token') || null,
 };
 
@@ -50,22 +48,6 @@ function updateConnectionIndicator(online) {
   } else {
     el.className = 'flex items-center gap-1.5 px-2 py-1 rounded-md bg-orange-500/10 text-orange-600 border border-orange-500/20';
     el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span><span class="whitespace-nowrap text-xs font-medium">Disconnected</span>';
-  }
-}
-
-// ========================================
-// API Helper Wrappers
-// ========================================
-
-async function safeApi(fn, ...args) {
-  if (!AppState.isOnline) {
-    throw new Error('Backend is not reachable. Please check your connection.');
-  }
-  try {
-    return await fn(...args);
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-    throw new ApiError(err.message || 'Request failed', 0, null);
   }
 }
 
@@ -183,16 +165,7 @@ async function renderPage(page) {
     }
   } catch (error) {
     console.error('Error rendering page:', error);
-    main.innerHTML = `
-      <div class="text-center py-10">
-        <i class="fa-solid fa-triangle-exclamation text-orange-500 text-4xl mb-3"></i>
-        <h3 class="text-lg font-bold text-gray-900 mb-1">Unable to load page</h3>
-        <p class="text-sm text-gray-500">${error.message}</p>
-        <button onclick="renderPage('dashboard')" class="mt-4 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium hover:bg-blue-500 transition-colors">
-          Return to Dashboard
-        </button>
-      </div>
-    `;
+    showError(main, error.message);
   }
 }
 
@@ -219,212 +192,78 @@ function showError(container, message) {
 }
 
 // ========================================
-// Dashboard Page
+// Dashboard / Home Page — Empty First
 // ========================================
 
 async function renderDashboard() {
-  let dashboard;
-  try {
-    dashboard = await safeApi(api.getDashboard);
-  } catch (err) {
-    return errorView(err.message);
-  }
-
   return `
     <div class="space-y-8">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-3xl font-serif font-bold text-gray-900">Good morning</h1>
-          <p class="text-gray-600 mt-1">Ready to learn something today?</p>
+      <!-- Header -->
+      <div class="flex flex-col items-center justify-center text-center py-20">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center mb-6 shadow-lg shadow-blue-500/20">
+          <i class="fa-solid fa-graduation-cap text-white text-2xl"></i>
         </div>
-        <div class="flex items-center gap-3">
-          <button class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm font-medium shadow-sm hover:bg-gray-50 transition-colors">
-            <i class="fa-solid fa-clock h-4 w-4"></i> Today&rsquo;s goal: 2h
-          </button>
-          <button class="px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors" onclick="navigate('learning-paths', this)">
-            Start Learning
-          </button>
+        <h1 class="text-4xl font-serif font-bold text-gray-900 mb-3">Ready to learn?</h1>
+        <p class="text-lg text-gray-600 max-w-md">
+          Start your learning journey by creating your first learning space or uploading a syllabus.
+        </p>
+      </div>
+
+      <!-- Demo banner removed - no mock data -->
+      
+      <!-- Two primary actions -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-all cursor-pointer" onclick="createSpace()">
+          <div class="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center mb-6">
+            <i class="fa-solid fa-plus text-blue-500 text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">Create a Learning Space</h3>
+          <p class="text-gray-500 text-sm">Organize your subjects, topics, and notes in one place</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-all cursor-pointer" onclick="document.getElementById('uploadInput').click()">
+          <div class="w-14 h-14 rounded-xl bg-violet-50 flex items-center justify-center mb-6">
+            <i class="fa-solid fa-file-import text-violet-500 text-2xl"></i>
+          </div>
+          <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">Upload a Syllabus</h3>
+          <p class="text-gray-500 text-sm">PDF, DOCX, TXT, or image — we'll extract and organize it</p>
         </div>
       </div>
 
-      <div class="demo-banner">
-        <i class="fa-solid fa-info-circle"></i>
-        <span>Connected to backend. Data is live.</span>
-      </div>
-
-      <div class="grid-4">
-        <div class="stat-card">
-          <div class="stat-icon green"><i class="fa-solid fa-fire"></i></div>
-          <div class="stat-content">
-            <h3>${dashboard.plan?.length || 0}</h3>
-            <p class="text-green-600 text-xs font-medium">Tasks today</p>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon blue"><i class="fa-solid fa-clock"></i></div>
-          <div class="stat-content">
-            <h3>4.5h</h3>
-            <p class="text-blue-600 text-xs font-medium">Total study time</p>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon violet"><i class="fa-solid fa-graduation-cap"></i></div>
-          <div class="stat-content">
-            <h3>${dashboard.mastery?.filter(m => m.score >= 60).length || 0}</h3>
-            <p class="text-violet-600 text-xs font-medium">Topics mastered</p>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon orange"><i class="fa-solid fa-flask"></i></div>
-          <div class="stat-content">
-            <h3>${dashboard.pending_assessments || 0}</h3>
-            <p class="text-orange-600 text-xs font-medium">Pending assessments</p>
-          </div>
-        </div>
-      </div>
-
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Today&rsquo;s Plan</h2>
-          <a href="#" onclick="navigate('planner', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View full plan &rarr;</a>
-        </div>
-        <div class="space-y-3">
-          ${(dashboard.plan || []).map(item => `
-            <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer" onclick="navigate('learning-paths', this)">
-              <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded">${item.action}</span>
-              <div class="flex-1">
-                <p class="text-sm font-medium text-gray-900">${item.title}</p>
-                <p class="text-xs text-gray-500">${item.reason}</p>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-
+      <!-- Empty states for each section -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div class="lg:col-span-2 space-y-6">
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">Continue Learning</h2>
-              <a href="#" onclick="navigate('learning-paths', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">All subjects &rarr;</a>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              ${(dashboard.mastery || []).slice(0, 4).map(topic => `
-                <div class="p-4 rounded-lg border border-gray-200 bg-white hover:shadow-md transition-colors cursor-pointer" onclick="startLesson('${topic.topicId}')">
-                  <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-medium text-gray-500">${topic.topicTitle}</span>
-                    <span class="text-xs font-bold text-gray-900">${topic.score || 0}%</span>
-                  </div>
-                  <div class="w-full bg-gray-100 rounded-full h-2">
-                    <div class="bg-blue-400 h-2 rounded-full transition-all duration-500" style="width: ${topic.score || 0}%"></div>
-                  </div>
-                  <p class="text-sm text-gray-600 mt-2">${topic.topicTitle}</p>
-                </div>
-              `).join('')}
-            </div>
-          </section>
+        <!-- Recent Activity -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="card-title">Recent Activity</h2>
+          </div>
+          <div class="empty-state">
+            <i class="fa-solid fa-clock-rotate-left text-gray-300 text-2xl mb-3"></i>
+            <p class="text-sm text-gray-500">No activity yet. Start learning to see your history here.</p>
+          </div>
+        </section>
 
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">Challenge of the Week</h2>
-              <a href="#" onclick="navigate('challenges', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View challenge &rarr;</a>
-            </div>
-            <div class="bg-blue-50 rounded-lg p-5 border border-blue-100">
-              <h3 class="font-bold text-gray-900 mb-2">Analyze a Philosophical Argument</h3>
-              <p class="text-gray-600 text-sm mb-4">Read the provided ethical dilemma and construct a well-reasoned argument.</p>
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-1 rounded">Logic &middot; 45 min</span>
-                <span class="text-xs text-gray-500">Deadline: Sun, Dec 20</span>
-              </div>
-            </div>
-          </section>
-        </div>
+        <!-- Upcoming Revisions -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="card-title">Upcoming Revisions</h2>
+          </div>
+          <div class="empty-state">
+            <i class="fa-solid fa-calendar-check text-gray-300 text-2xl mb-3"></i>
+            <p class="text-sm text-gray-500">No scheduled revisions. Complete some lessons to schedule revision.</p>
+          </div>
+        </section>
 
-        <div class="space-y-6">
-          <section class="card">
-            <h2 class="card-title mb-6">Learning Environments</h2>
-            <div class="space-y-3">
-              <a href="#" onclick="navigate('learning-paths', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
-                <div class="w-10 h-10 rounded-lg text-orange-600 bg-orange-50 flex items-center justify-center">
-                  <i class="fa-solid fa-flask h-5 w-5"></i>
-                </div>
-                <div>
-                  <p class="text-sm font-medium text-gray-900">DDCET Preparation</p>
-                  <p class="text-xs text-gray-500">Gujarat Diploma-to-Degree entrance exam</p>
-                </div>
-              </a>
-              <a href="#" onclick="navigate('learning-paths', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
-                <div class="w-10 h-10 rounded-lg text-blue-600 bg-blue-50 flex items-center justify-center">
-                  <i class="fa-solid fa-robot h-5 w-5"></i>
-                </div>
-                <div>
-                  <p class="text-sm font-medium text-gray-900">AI / ML / Computer Science</p>
-                  <p class="text-xs text-gray-500">Beginner to advanced technical learning</p>
-                </div>
-              </a>
-              <a href="#" onclick="navigate('learning-paths', this)" class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-blue-200 transition-colors">
-                <div class="w-10 h-10 rounded-lg text-violet-600 bg-violet-50 flex items-center justify-center">
-                  <i class="fa-solid fa-graduation-cap h-5 w-5"></i>
-                </div>
-                <div>
-                  <p class="text-sm font-medium text-gray-900">Personal Philosophy</p>
-                  <p class="text-xs text-gray-500">Logic, reasoning, critical thinking</p>
-                </div>
-              </a>
-            </div>
-          </section>
-
-          <section class="card">
-            <h2 class="card-title mb-6">Upcoming Revisions</h2>
-            <div class="space-y-3">
-              ${(dashboard.revisions || []).filter(r => !r.completed).map(rev => `
-                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                  <p class="text-sm text-gray-900">${rev.topicTitle}</p>
-                  <p class="text-xs text-gray-500">${new Date(rev.dueAt).toLocaleDateString()}</p>
-                </div>
-              `).join('')}
-              ${(dashboard.revisions || []).filter(r => !r.completed).length === 0 ? '<p class="text-sm text-gray-500 text-center">No revisions due.</p>' : ''}
-            </div>
-          </section>
-        </div>
+        <!-- Challenge -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="card-title">Challenge of the Week</h2>
+          </div>
+          <div class="empty-state">
+            <i class="fa-solid fa-trophy text-gray-300 text-2xl mb-3"></i>
+            <p class="text-sm text-gray-500">Create your first challenge once you have some learning topics.</p>
+          </div>
+        </section>
       </div>
-
-      <section class="card">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="card-title">Recent Activity</h2>
-          <a href="#" onclick="navigate('my-space', this)" class="text-sm font-medium text-blue-500 hover:text-blue-600">View all &rarr;</a>
-        </div>
-        <div class="space-y-4">
-          <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-            <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
-              <i class="fa-solid fa-graduation-cap h-4 w-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm text-gray-900">Completed lesson: Neural Networks</p>
-              <p class="text-xs text-gray-500">2 hours ago</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-            <div class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-600">
-              <i class="fa-solid fa-flask h-4 w-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm text-gray-900">Completed assessment: Algebra Quiz</p>
-              <p class="text-xs text-gray-500">5 hours ago</p>
-            </div>
-            <span class="text-sm font-medium text-green-600">84%</span>
-          </div>
-          <div class="flex items-center gap-3 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-            <div class="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center text-violet-600">
-              <i class="fa-solid fa-calendar h-4 w-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm text-gray-900">Revision: Python Data Structures</p>
-              <p class="text-xs text-gray-500">1 day ago</p>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   `;
 }
@@ -443,7 +282,7 @@ function errorView(message) {
 }
 
 // ========================================
-// Learning Paths Page
+// Learning Paths Page — Empty First
 // ========================================
 
 async function renderLearningPaths() {
@@ -454,6 +293,8 @@ async function renderLearningPaths() {
     return errorView(err.message);
   }
 
+  const hasSubjects = subjects && subjects.length > 0;
+
   return `
     <div class="space-y-8">
       <div class="flex items-center justify-between">
@@ -461,38 +302,46 @@ async function renderLearningPaths() {
           <h1 class="text-3xl font-serif font-bold text-gray-900">My Learning</h1>
           <p class="text-gray-600 mt-1">Select a learning environment to begin</p>
         </div>
+        <button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-400 text-white text-sm font-medium shadow-sm hover:bg-blue-500 transition-colors" onclick="createSubject()">
+          <i class="fa-solid fa-plus h-4 w-4"></i> Add Subject
+        </button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        ${subjects.map(subject => `
-          <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="selectSubject('${subject.id}')">
-            <div class="flex items-center justify-between mb-6">
-              <div class="w-12 h-12 rounded-lg text-blue-600 bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <i class="fa-solid fa-robot h-6 w-6"></i>
-              </div>
-              <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
-            </div>
-            <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${subject.name}</h3>
-            <p class="text-sm text-gray-600 mb-4 line-clamp-2">${subject.description}</p>
-            <div class="space-y-2">
-              <div class="flex justify-between text-xs">
-                <span class="text-gray-500">Subject</span>
-                <span class="text-gray-900 font-medium">${subject.status}</span>
-              </div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      <section class="card">
-        <h2 class="card-title mb-6">Quick Access</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <!-- Quick access items will be populated from subjects -->
-          <div class="text-center py-8 text-gray-500">
-            Select a subject above to see its topics.
-          </div>
+      ${!hasSubjects ? `
+        <div class="empty-state text-center py-20">
+          <i class="fa-solid fa-book-open text-gray-300 text-4xl mb-4"></i>
+          <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">No subjects yet</h3>
+          <p class="text-sm text-gray-500">Create your first subject to start building your curriculum.</p>
+          <button onclick="createSubject()" class="mt-6 px-6 py-3 rounded-lg bg-blue-400 text-white text-sm font-medium hover:bg-blue-500 transition-colors">
+            Add Your First Subject
+          </button>
         </div>
-      </section>
+      ` : `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          ${subjects.map(subject => `
+            <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="selectSubject('${subject.id}')">
+              <div class="flex items-center justify-between mb-6">
+                <div class="w-12 h-12 rounded-xl text-blue-600 bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <i class="fa-solid fa-robot h-6 w-6"></i>
+                </div>
+                <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
+              </div>
+              <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${subject.name}</h3>
+              <p class="text-sm text-gray-600 mb-4 line-clamp-2">${subject.description}</p>
+              <div class="space-y-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-gray-500">Topics</span>
+                  <span class="text-gray-900 font-medium">0 / 0</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-1.5">
+                  <div class="bg-blue-400 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <p class="text-xs text-gray-500">0% complete</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
     </div>
   `;
 }
@@ -521,13 +370,8 @@ async function selectSubject(subjectId) {
   `;
 }
 
-async function startLesson(topicId) {
-  AppState.activeTopic = { id: topicId };
-  await navigate('teacher', null);
-}
-
 // ========================================
-// AI Teacher Page
+// AI Teacher Page — Context-Aware
 // ========================================
 
 function renderTeacher() {
@@ -544,7 +388,7 @@ function renderTeacher() {
     <div class="flex h-[calc(100vh-80px)] overflow-hidden bg-gray-50">
       <div class="hidden lg:w-80 flex-col border-r border-gray-200 bg-white p-6">
         <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">AI Teacher</h2>
-
+        
         <div class="space-y-3 mb-8">
           <p class="text-sm font-medium text-gray-900">Teaching Mode</p>
           ${modes.map(m => {
@@ -702,17 +546,10 @@ function setTeachingMode(mode, element) {
 }
 
 // ========================================
-// Study Planner Page
+// Study Planner Page — Empty First
 // ========================================
 
 async function renderPlanner() {
-  let dashboard;
-  try {
-    dashboard = await safeApi(api.getDashboard);
-  } catch (err) {
-    return errorView(err.message);
-  }
-
   return `
     <div class="space-y-8">
       <div class="flex items-center justify-between">
@@ -763,19 +600,10 @@ async function renderPlanner() {
               <span class="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">On track</span>
             </div>
             <div class="space-y-4">
-              ${(dashboard.plan || []).map(item => `
-                <div class="flex items-center gap-4 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
-                  <div class="w-16">
-                    <p class="text-xs font-medium text-gray-900">${item.time}</p>
-                    <p class="text-xs text-gray-400">${item.duration}</p>
-                  </div>
-                  <div class="flex-1">
-                    <p class="text-sm font-medium text-gray-900">${item.title}</p>
-                    <p class="text-xs text-gray-500">${item.reason}</p>
-                  </div>
-                  <span class="text-xs font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded">${item.action}</span>
-                </div>
-              `).join('')}
+              <div class="text-center py-8 text-gray-500">
+                <i class="fa-solid fa-inbox text-gray-300 text-2xl mb-3"></i>
+                <p>No tasks planned yet. Add your first task below.</p>
+              </div>
             </div>
           </section>
 
@@ -792,36 +620,14 @@ async function renderPlanner() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td class="py-3 text-sm font-medium text-gray-900">Today</td>
-                    <td class="py-3 text-sm text-gray-600">Neural Networks</td>
-                    <td class="py-3 text-sm text-gray-600">2h 15m</td>
-                    <td class="py-3 text-sm font-medium text-blue-600">In progress</td>
-                  </tr>
-                  <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td class="py-3 text-sm font-medium text-gray-900">Tomorrow</td>
-                    <td class="py-3 text-sm text-gray-600">Algebra Practice</td>
-                    <td class="py-3 text-sm text-gray-600">2h 00m</td>
-                    <td class="py-3 text-sm font-medium text-gray-600">Planned</td>
-                  </tr>
-                  <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td class="py-3 text-sm font-medium text-gray-900">Wed</td>
-                    <td class="py-3 text-sm text-gray-600">Logic &amp; Reasoning</td>
-                    <td class="py-3 text-sm text-gray-600">1h 45m</td>
-                    <td class="py-3 text-sm font-medium text-gray-600">Planned</td>
-                  </tr>
-                  <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td class="py-3 text-sm font-medium text-gray-900">Thu</td>
-                    <td class="py-3 text-sm text-gray-600">Revision Session</td>
-                    <td class="py-3 text-sm text-gray-600">1h 30m</td>
-                    <td class="py-3 text-sm font-medium text-violet-600">Scheduled</td>
-                  </tr>
-                  <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
-                    <td class="py-3 text-sm font-medium text-gray-900">Fri</td>
-                    <td class="py-3 text-sm text-gray-600">Weekly Challenge</td>
-                    <td class="py-3 text-sm text-gray-600">1h 00m</td>
-                    <td class="py-3 text-sm font-medium text-orange-600">Upcoming</td>
-                  </tr>
+                  ${['Today','Tomorrow','Wed','Thu','Fri','Sat','Sun'].map(day => `
+                    <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                      <td class="py-3 text-sm font-medium text-gray-900">${day}</td>
+                      <td class="py-3 text-sm text-gray-500">—</td>
+                      <td class="py-3 text-sm text-gray-600">—</td>
+                      <td class="py-3 text-sm font-medium text-gray-400">No plan</td>
+                    </tr>
+                  `).join('')}
                 </tbody>
               </table>
             </div>
@@ -832,22 +638,18 @@ async function renderPlanner() {
           <section class="card">
             <h2 class="card-title mb-6">Study Streak</h2>
             <div class="flex flex-col items-center text-center">
-              <span class="text-4xl font-serif font-bold text-gray-900">5 days</span>
+              <span class="text-4xl font-serif font-bold text-gray-900">0 days</span>
               <p class="text-sm text-gray-500 mt-1">Current streak</p>
-              <p class="text-xs text-gray-400 mt-1">Longest: 12 days</p>
+              <p class="text-xs text-gray-400 mt-1">Longest: 0 days</p>
             </div>
           </section>
 
           <section class="card">
             <h2 class="card-title mb-6">Upcoming Revisions</h2>
             <div class="space-y-3">
-              ${(dashboard.revisions || []).filter(r => !r.completed).map(rev => `
-                <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                  <p class="text-sm text-gray-900">${rev.topicTitle}</p>
-                  <p class="text-xs text-gray-500">${new Date(rev.dueAt).toLocaleDateString()}</p>
-                </div>
-              `).join('')}
-              ${(dashboard.revisions || []).filter(r => !r.completed).length === 0 ? '<p class="text-sm text-gray-500 text-center">No revisions due.</p>' : ''}
+              <div class="text-center py-4 text-gray-500">
+                <p>No revisions scheduled. Complete some learning to schedule revision.</p>
+              </div>
             </div>
           </section>
         </div>
@@ -863,7 +665,7 @@ function addPlanItem() {
 }
 
 // ========================================
-// Practice & Tests Page
+// Practice & Tests Page — Empty First
 // ========================================
 
 async function renderPractice() {
@@ -924,33 +726,9 @@ async function renderPractice() {
               <h2 class="card-title">Recent Results</h2>
               <button class="text-sm font-medium text-blue-500 hover:text-blue-600">View all</button>
             </div>
-            <div class="space-y-4">
-              <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-                <div class="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
-                  <i class="fa-solid fa-award h-4 w-4"></i>
-                </div>
-                <div class="flex-1">
-                  <p class="text-sm text-gray-900">Introduction to Neural Networks</p>
-                  <p class="text-xs text-gray-500">2 hours ago</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-medium text-gray-600">Passed</span>
-                  <span class="text-sm font-bold text-gray-900">78%</span>
-                </div>
-              </div>
-              <div class="flex items-center gap-4 p-3 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-                <div class="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600">
-                  <i class="fa-solid fa-chart-line h-4 w-4"></i>
-                </div>
-                <div class="flex-1">
-                  <p class="text-sm text-gray-900">Algebra - Quadratic Equations</p>
-                  <p class="text-xs text-gray-500">1 day ago</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-medium text-gray-600">Needs improvement</span>
-                  <span class="text-sm font-bold text-gray-900">62%</span>
-                </div>
-              </div>
+            <div class="text-center py-8 text-gray-500">
+              <i class="fa-solid fa-chart-pie text-gray-300 h-12 w-12 mb-3"></i>
+              <p>No assessment results yet. Take a quiz to see your results here.</p>
             </div>
           </section>
 
@@ -959,27 +737,9 @@ async function renderPractice() {
               <h2 class="card-title">Mistake Notebook</h2>
               <p class="text-sm text-gray-500">Topics that need your attention</p>
             </div>
-            <div class="space-y-3">
-              <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                <div>
-                  <p class="text-sm text-gray-900">Backpropagation Algorithm</p>
-                  <p class="text-xs text-gray-500">3 days ago</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs text-gray-600">4 mistake(s)</span>
-                  <button class="text-xs text-blue-500 hover:text-blue-600">Review</button>
-                </div>
-              </div>
-              <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:border-gray-200 transition-colors">
-                <div>
-                  <p class="text-sm text-gray-900">Gradient Descent</p>
-                  <p class="text-xs text-gray-500">5 days ago</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs text-gray-600">3 mistake(s)</span>
-                  <button class="text-xs text-blue-500 hover:text-blue-600">Review</button>
-                </div>
-              </div>
+            <div class="text-center py-8 text-gray-500">
+              <i class="fa-solid fa-face-sad-tear text-gray-300 h-12 w-12 mb-3"></i>
+              <p>No mistakes recorded yet. Take some assessments to see mistakes here.</p>
             </div>
           </section>
         </div>
@@ -1017,7 +777,7 @@ function startQuiz(assessmentId) {
 }
 
 // ========================================
-// Mistake Notebook Page
+// Mistake Notebook Page — Empty First
 // ========================================
 
 async function renderMistakes() {
@@ -1040,17 +800,10 @@ async function renderMistakes() {
 }
 
 // ========================================
-// Challenges Page
+// Challenges Page — Empty First
 // ========================================
 
 async function renderChallenges() {
-  let challenges;
-  try {
-    challenges = await safeApi(api.getChallenges);
-  } catch (err) {
-    return errorView(err.message);
-  }
-
   return `
     <div class="space-y-8">
       <div class="flex items-center justify-between">
@@ -1065,46 +818,11 @@ async function renderChallenges() {
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div class="lg:col-span-2 space-y-6">
-          <section class="challenge-card">
-            <div class="flex items-center justify-between mb-6">
-              <div>
-                <span class="text-blue-100 text-xs font-bold tracking-wider uppercase">Active Challenge</span>
-                <h2 class="text-2xl font-serif font-bold mt-1">Analyze a Philosophical Argument</h2>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="bg-blue-700 px-3 py-1 rounded-full text-xs font-medium">Logic &middot; 45 min</span>
-                <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-medium">Deadline: Dec 20</span>
-              </div>
-            </div>
-            <p class="text-blue-100/90 mb-6 line-clamp-2">
-              Read the provided ethical dilemma and construct a well-reasoned argument. Consider multiple viewpoints, identify assumptions, and defend your position with logical reasoning.
-            </p>
-            <div class="space-y-4">
-              <h3 class="text-sm font-semibold text-blue-100 mb-3">Objectives</h3>
-              <ul class="space-y-2 text-blue-100/90">
-                <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i><span>Identify logical fallacies in arguments</span></li>
-                <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i><span>Construct valid deductive reasoning</span></li>
-                <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check h-4 w-4 mt-0.5 flex-shrink-0 text-green-400"></i><span>Address counter-arguments effectively</span></li>
-              </ul>
-            </div>
-            <button class="w-full py-3 rounded-lg bg-white text-blue-600 font-medium hover:bg-blue-50 transition-colors mt-4">Submit Challenge</button>
-          </section>
-
           <section class="card">
-            <h2 class="card-title mb-6">All Tasks</h2>
-            <div class="space-y-3">
-              <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
-                <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0"><span class="text-xs font-bold">1</span></div>
-                <p class="text-sm text-gray-900">Read the ethical dilemma case study</p>
-              </div>
-              <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
-                <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0"><span class="text-xs font-bold">2</span></div>
-                <p class="text-sm text-gray-900">Identify all logical fallacies</p>
-              </div>
-              <div class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
-                <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0"><span class="text-xs font-bold">3</span></div>
-                <p class="text-sm text-gray-900">Write your argument (500 words)</p>
-              </div>
+            <div class="text-center py-16 text-gray-500">
+              <i class="fa-solid fa-trophy text-gray-300 h-16 w-16 mb-4"></i>
+              <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">No active challenge</h2>
+              <p class="text-sm">Complete some learning to generate your first weekly challenge.</p>
             </div>
           </section>
         </div>
@@ -1112,21 +830,8 @@ async function renderChallenges() {
         <div class="space-y-6">
           <section class="card">
             <h2 class="card-title mb-6">Challenge History</h2>
-            <div class="space-y-3">
-              <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-                <div>
-                  <p class="text-sm text-gray-900">Logic &amp; Reasoning Challenge</p>
-                  <p class="text-xs text-gray-500">Dec 10</p>
-                </div>
-                <div class="text-right"><p class="text-sm font-bold text-gray-900">85%</p><p class="text-xs text-gray-400">Completed</p></div>
-              </div>
-              <div class="flex items-center justify-between p-2 rounded-lg border border-transparent hover:bg-gray-50 transition-colors">
-                <div>
-                  <p class="text-sm text-gray-900">AI Ethics Challenge</p>
-                  <p class="text-xs text-gray-500">Dec 3</p>
-                </div>
-                <div class="text-right"><p class="text-sm font-bold text-gray-900">72%</p><p class="text-xs text-gray-400">Completed</p></div>
-              </div>
+            <div class="text-center py-8 text-gray-500">
+              <p>No challenge history yet.</p>
             </div>
           </section>
         </div>
@@ -1140,22 +845,10 @@ function acceptChallenge(id) {
 }
 
 // ========================================
-// Progress Page
+// Progress Page — Empty First
 // ========================================
 
 async function renderProgress() {
-  let dashboard;
-  try {
-    dashboard = await safeApi(api.getDashboard);
-  } catch (err) {
-    return errorView(err.message);
-  }
-
-  const mastery = dashboard.mastery || [];
-  const avgScore = mastery.length > 0 ? Math.round(mastery.reduce((sum, m) => sum + m.score, 0) / mastery.length) : 0;
-  const mastered = mastery.filter(m => m.score >= 60).length;
-  const weak = mastery.filter(m => m.score < 60 && m.score > 0).length;
-
   return `
     <div class="space-y-8">
       <div class="flex items-center justify-between">
@@ -1168,38 +861,28 @@ async function renderProgress() {
       <div class="grid-4">
         <div class="stat-card">
           <div class="stat-icon blue"><i class="fa-solid fa-clock"></i></div>
-          <div class="stat-content"><h3>4.5h</h3><p class="text-blue-600 text-xs font-medium">Total study time</p></div>
+          <div class="stat-content"><h3>0h</h3><p class="text-blue-600 text-xs font-medium">Total study time</p></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon green"><i class="fa-solid fa-check-circle"></i></div>
-          <div class="stat-content"><h3>${mastered}</h3><p class="text-green-600 text-xs font-medium">Topics mastered</p></div>
+          <div class="stat-content"><h3>0</h3><p class="text-green-600 text-xs font-medium">Topics mastered</p></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon violet"><i class="fa-solid fa-chart-line"></i></div>
-          <div class="stat-content"><h3>${avgScore}%</h3><p class="text-violet-600 text-xs font-medium">Average score</p></div>
+          <div class="stat-content"><h3>--%</h3><p class="text-violet-600 text-xs font-medium">Average score</p></div>
         </div>
         <div class="stat-card">
           <div class="stat-icon orange"><i class="fa-solid fa-exclamation-triangle"></i></div>
-          <div class="stat-content"><h3>${weak}</h3><p class="text-orange-600 text-xs font-medium">Weak topics</p></div>
+          <div class="stat-content"><h3>0</h3><p class="text-orange-600 text-xs font-medium">Weak topics</p></div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <section class="card">
           <h2 class="card-title mb-6">Topic Mastery</h2>
-          <div class="space-y-4">
-            ${mastery.map(m => `
-              <div class="p-3 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-sm text-gray-900">${m.topicTitle}</span>
-                  <span class="text-xs font-bold text-gray-900">${m.score}%</span>
-                </div>
-                <div class="w-full bg-gray-100 rounded-full h-3">
-                  <div class="h-3 rounded-full ${m.score >= 60 ? 'bg-green-600' : m.score >= 40 ? 'bg-yellow-500' : 'bg-red-500'}" style="width: ${m.score}%"></div>
-                </div>
-                ${m.needsRevision ? '<span class="text-xs text-orange-600 mt-1">Needs revision</span>' : ''}
-              </div>
-            `).join('')}
+          <div class="empty-state">
+            <i class="fa-solid fa-chart-pie text-gray-300 text-2xl mb-3"></i>
+            <p class="text-sm text-gray-500">No topic mastery data yet. Complete some lessons and assessments to see your mastery here.</p>
           </div>
         </section>
 
@@ -1209,15 +892,13 @@ async function renderProgress() {
             <div class="p-4 rounded-lg border border-green-200 bg-green-50">
               <h4 class="text-sm font-medium text-green-800 mb-3">Strengths</h4>
               <ul class="space-y-2">
-                ${mastery.filter(m => m.score >= 60).map(m => `<li class="text-sm text-gray-700 flex items-center gap-2"><i class="fa-solid fa-check text-green-600"></i> ${m.topicTitle}</li>`).join('')}
-                ${mastery.filter(m => m.score >= 60).length === 0 ? '<li class="text-sm text-gray-500">No topics mastered yet.</li>' : ''}
+                <li class="text-sm text-gray-500">No strong topics yet.</li>
               </ul>
             </div>
             <div class="p-4 rounded-lg border border-orange-200 bg-orange-50">
               <h4 class="text-sm font-medium text-orange-800 mb-3">Weak Areas</h4>
               <ul class="space-y-2">
-                ${mastery.filter(m => m.score < 60 && m.score > 0).map(m => `<li class="text-sm text-gray-700 flex items-center gap-2"><i class="fa-solid fa-exclamation text-orange-600"></i> ${m.topicTitle}</li>`).join('')}
-                ${mastery.filter(m => m.score < 60 && m.score > 0).length === 0 ? '<li class="text-sm text-gray-500">No weak areas identified.</li>' : ''}
+                <li class="text-sm text-gray-500">No weak areas identified yet.</li>
               </ul>
             </div>
           </div>
@@ -1228,7 +909,7 @@ async function renderProgress() {
 }
 
 // ========================================
-// My Space Page
+// My Space Page — Empty First
 // ========================================
 
 async function renderMySpace() {
@@ -1256,7 +937,7 @@ async function renderMySpace() {
           </div>
           <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
             <p class="text-sm font-medium text-gray-900 mb-1">Study Streak</p>
-            <p class="text-sm text-gray-600">5 days</p>
+            <p class="text-sm text-gray-600">0 days</p>
           </div>
           <div class="p-4 rounded-lg border border-gray-200 bg-gray-50">
             <p class="text-sm font-medium text-gray-900 mb-1">Theme</p>
@@ -1272,7 +953,7 @@ async function renderMySpace() {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div class="lg:col-span-2 space-y-6">
           <section class="card">
-            <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">Saved Notes</h2>
+            <h2 class="card-title mb-6">Saved Notes</h2>
             <div class="text-center py-8 text-gray-500">
               <i class="fa-solid fa-sticky-note h-12 w-12 text-gray-300 mb-3"></i>
               <p>No notes saved yet.</p>
@@ -1338,10 +1019,8 @@ async function renderMySpace() {
 // ========================================
 
 async function initApp() {
-  // Set theme
   setTheme(AppState.theme);
 
-  // Set up theme toggle
   const themeToggle = document.getElementById('themeToggle');
   if (themeToggle) {
     themeToggle.addEventListener('click', () => {
@@ -1350,20 +1029,15 @@ async function initApp() {
     });
   }
 
-  // Set up mobile menu
   const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
   if (mobileMenuBtn) {
     mobileMenuBtn.addEventListener('click', toggleMobileSidebar);
   }
 
-  // Check backend connectivity
   await checkBackend();
-
-  // Render initial page
   await renderPage('dashboard');
 }
 
-// Expose navigate globally for HTML onclick
 window.navigate = navigate;
 window.startLesson = startLesson;
 window.selectSubject = selectSubject;
