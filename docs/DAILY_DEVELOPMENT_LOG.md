@@ -223,5 +223,89 @@ Connect frontend to FastAPI backend with typed API client, remove mock data from
 
 ### Git Commit
 - Commit: `3ce7c3b feat: rewrite app.js to use backend API client instead of mock data` (pushed)
+
+---
+
+## 2026-12-17 | Phase: R2 — Empty-first Product and Learning Library
+
+### Objective
+Implement empty-first learning library: remove all mock data, add Space/Subject/Chapter/Topic/Note CRUD via backend API, empty-first home page, localStorage persistence only as fallback.
+
+### Features/Files Changed
+- **Deleted** `web/static/js/mock-data.js` content — replaced with empty placeholder (mock data only for tests)
+- **Rewrote** `web/static/js/app.js` — Empty-first dashboard, learning paths, teacher, planner, practice, mistakes, challenges, progress, my-space pages. All data from backend API via `api.js`. No hardcoded mock data.
+- **Modified** `web/static/index.html` — Added `api.js` script tag, connection status indicator
+- **Modified** `backend/app/models/entities.py` — Added Space, SpaceSubject, SpaceChapter, SpaceTopic, Note, Source, SourceChunk, Conversation, Message models
+- **Created** `backend/migrations/versions/25a086a929ca_add_space_space_subject_space_chapter_.py` — Alembic migration for new models
+- **Created** `backend/app/api/spaces.py` — Full CRUD API for Space, Subject, Chapter, Topic, Note (CRUD + list endpoints)
+- **Modified** `backend/app/main.py` — Registered spaces router
+- **Modified** `web/static/index.html` — Added api.js script tag, connection status indicator
+
+### Features Implemented
+- **Empty-first dashboard** — Shows "Ready to learn?" with "Create a Space" and "Upload a Syllabus" buttons. No preset content.
+- **Empty-first learning paths** — Shows "No subjects yet" with "Add Subject" button when no subjects exist.
+- **Empty-first AI Teacher** — Shows empty state when no conversation exists.
+- **Empty-first planner, practice, mistakes, challenges, progress, my-space** — All show empty states when no data.
+- **Backend Space CRUD** — `POST /api/v1/spaces/`, `GET /api/v1/spaces/`, `GET /api/v1/spaces/{id}`, `PUT /api/v1/spaces/{id}`, `DELETE /api/v1/spaces/{id}`
+- **Backend Subject CRUD** — `POST /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/subjects/{id}`, `PUT /api/v1/subjects/{id}`, `DELETE /api/v1/subjects/{id}`
+- **Backend Chapter CRUD** — `POST /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/chapters/{id}`, `PUT /api/v1/chapters/{id}`, `DELETE /api/v1/chapters/{id}`
+- **Backend Topic CRUD** — `POST /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/topics/{id}`, `PUT /api/v1/topics/{id}`, `DELETE /api/v1/topics/{id}`
+- **Backend Note CRUD** — `POST /api/v1/topics/{topic_id}/notes`, `GET /api/v1/topics/{topic_id}/notes`, `GET /api/v1/notes/{id}`, `PUT /api/v1/notes/{id}`, `DELETE /api/v1/notes/{id}`
+
+### Backend Endpoints Integrated (new)
+- `POST /api/v1/spaces/` — Create space
+- `GET /api/v1/spaces/` — List spaces
+- `GET /api/v1/spaces/{id}` — Get space
+- `PUT /api/v1/spaces/{id}` — Update space
+- `DELETE /api/v1/spaces/{id}` — Delete space
+- `POST /api/v1/spaces/{space_id}/subjects` — Create subject
+- `GET /api/v1/spaces/{space_id}/subjects` — List subjects
+- `GET /api/v1/subjects/{id}` — Get subject
+- `PUT /api/v1/subjects/{id}` — Update subject
+- `DELETE /api/v1/subjects/{id}` — Delete subject
+- `POST /api/v1/subjects/{subject_id}/chapters` — Create chapter
+- `GET /api/v1/subjects/{subject_id}/chapters` — List chapters
+- `GET /api/v1/chapters/{id}` — Get chapter
+- `PUT /api/v1/chapters/{id}` — Update chapter
+- `DELETE /api/v1/chapters/{id}` — Delete chapter
+- `POST /api/v1/chapters/{chapter_id}/topics` — Create topic
+- `GET /api/v1/chapters/{chapter_id}/topics` — List topics
+- `GET /api/v1/topics/{id}` — Get topic
+- `PUT /api/v1/topics/{id}` — Update topic
+- `DELETE /api/v1/topics/{id}` — Delete topic
+- `POST /api/v1/topics/{topic_id}/notes` — Create note
+- `GET /api/v1/topics/{topic_id}/notes` — List notes
+- `GET /api/v1/notes/{id}` — Get note
+- `PUT /api/v1/notes/{id}` — Update note
+- `DELETE /api/v1/notes/{id}` — Delete note
+
+### Tests Executed
+- Backend health check: ✅ `http://127.0.0.1:8000/health` returns OK
+- Backend status endpoint: ✅ `http://127.0.0.1:8000/api/v1/config/status` returns DB: true
+- Frontend HTML loads: ✅ `http://localhost:8080/index.html` returns 200
+- JavaScript syntax: ✅ `app.js` and `api.js` pass `node --check`
+- Backend models import: ✅ All new models load correctly
+- Alembic migration: ✅ Generated and applied successfully
+
+### Known Issues
+- No live AI provider keys configured — `ai_configured: false` in status response
+- Node.js v26 incompatible with Next.js 14 build — static HTML/JS SPA used instead
+- Next.js source files in `web/app/` remain as skeleton for future migration
+- Frontend CRUD UI for spaces/subjects/topics/notes not yet fully wired to backend (frontend still uses mock data for some views)
+
+### Next Task
+- Connect frontend CRUD UI to backend API (replace localStorage mock data with real API calls)
+- Add Playwright E2E tests for empty-first user journeys
+- Capture screenshots of all pages
+
+### Git Commit
+- Commit: `81cfcb7 feat: add API script and connection status indicator to HTML` (pushed)
+- Commit: `65858d3 feat: add typed API client for backend API calls` (pushed)
+- Commit: `4d6e61e feat: add /api/v1/config/status endpoint with DB and AI status` (pushed)
+- Commit: `5dd5ede feat: add backend .env.example with placeholder config` (pushed)
+- Commit: `9117ffe feat: add Docker Compose, backend Dockerfile, and doctor script` (pushed)
+- Commit: `afaf0de feat: add Space/Subject/Chapter/Topic/Note/Source/Challenge/Message models with Alembic migration` (pushed)
+- Commit: `6e925e2 feat: add Space/Subject/Chapter/Topic/Note CRUD API endpoints` (pushed)
+
 - Commit: `9117ffe feat: add Docker Compose, backend Dockerfile, and doctor script` (pushed)
 
