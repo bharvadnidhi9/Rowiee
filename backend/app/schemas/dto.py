@@ -334,3 +334,11 @@ class ProviderOut(ORMModel):
     display_name: str
     enabled: bool
     capabilities: dict
+
+
+class StatusOut(BaseModel):
+    status: str
+    database: bool
+    ai_provider: str
+    ai_configured: bool
+    version: str
