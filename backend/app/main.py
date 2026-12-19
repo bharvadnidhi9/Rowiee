@@ -18,6 +18,7 @@ from app.api import (
     learning,
     progress_alias,
     subjects,
+    spaces,
     teacher_alias,
 )
 from app.core.config import get_settings
@@ -62,6 +63,7 @@ for router in (
     challenges.router,
     teacher_alias.router,
     progress_alias.router,
+    spaces.router,
     ai_alias.router,
     account.router,
 ):
