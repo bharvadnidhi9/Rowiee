@@ -342,3 +342,125 @@ class LearningResource(Base):
     resource_type: Mapped[str] = mapped_column(String(30), default="article")
     source: Mapped[str] = mapped_column(String(120), default="")
     is_supplementary: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Space(Base):
+    """A user's learning space — contains subjects, topics, notes."""
+    __tablename__ = "spaces"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    color: Mapped[str] = mapped_column(String(20), default="#2563EB")
+    icon: Mapped[str] = mapped_column(String(40), default="fa-book-open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class SpaceSubject(Base):
+    """A subject belongs to a Space."""
+    __tablename__ = "space_subjects"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    space_id: Mapped[str] = mapped_column(ForeignKey("spaces.id"), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text, default="")
+    color: Mapped[str] = mapped_column(String(20), default="#2563EB")
+    icon: Mapped[str] = mapped_column(String(40), default="fa-book")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class SpaceChapter(Base):
+    """A chapter belongs to a subject."""
+    __tablename__ = "space_chapters"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    subject_id: Mapped[str] = mapped_column(ForeignKey("space_subjects.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class SpaceTopic(Base):
+    """A topic belongs to a chapter."""
+    __tablename__ = "space_topics"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("space_chapters.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="not_started")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class Note(Base):
+    """A note belongs to a topic."""
+    __tablename__ = "notes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    topic_id: Mapped[str] = mapped_column(String(32), index=True, nullable=True)
+    space_id: Mapped[str] = mapped_column(String(32), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    content: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class Source(Base):
+    """An uploaded document/source."""
+    __tablename__ = "sources"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    space_id: Mapped[str] = mapped_column(ForeignKey("spaces.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    original_filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    storage_path: Mapped[str] = mapped_column(Text)
+    extracted_text: Mapped[str] = mapped_column(Text, default="")
+    processing_status: Mapped[str] = mapped_column(String(20), default="pending")  # pending, processing, completed, failed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SourceChunk(Base):
+    """A chunk of text from an uploaded source."""
+    __tablename__ = "source_chunks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    source_id: Mapped[str] = mapped_column(String(32), index=True)
+    topic_id: Mapped[str] = mapped_column(String(32), index=True, nullable=True)
+    chunk_index: Mapped[int] = mapped_column(Integer, default=0)
+    content: Mapped[str] = mapped_column(Text)
+    page_number: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Conversation(Base):
+    """An AI teacher conversation."""
+    __tablename__ = "conversations"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    space_id: Mapped[str] = mapped_column(String(32), index=True)
+    topic_id: Mapped[str] = mapped_column(String(32), index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String(200), default="New Conversation")
+    mode: Mapped[str] = mapped_column(String(20), default="beginner")  # beginner, professor, socratic, exam
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class Message(Base):
+    """A message in a conversation."""
+    __tablename__ = "messages"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
+    conversation_id: Mapped[str] = mapped_column(String(32), index=True)
+    role: Mapped[str] = mapped_column(String(20))  # user, teacher
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
