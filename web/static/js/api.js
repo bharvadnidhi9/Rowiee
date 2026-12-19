@@ -4,7 +4,7 @@
    No mock data in runtime. All calls go through the FastAPI backend.
    ========================================================================= */
 
-const API_BASE = (process.env.API_BASE || 'http://localhost:8000') + '/api/v1';
+const API_BASE = 'http://localhost:8000' + '/api/v1';
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RETRIES = 2;
 
@@ -70,22 +70,22 @@ async function request(method, path, body = null) {
 }
 
 /** GET request with typed response */
-export async function apiGet(path) {
+async function apiGet(path) {
   return request('GET', path);
 }
 
 /** POST request with typed response */
-export async function apiPost(path, body) {
+async function apiPost(path, body) {
   return request('POST', path, body);
 }
 
 /** PUT request with typed response */
-export async function apiPut(path, body) {
+async function apiPut(path, body) {
   return request('PUT', path, body);
 }
 
 /** DELETE request */
-export async function apiDelete(path) {
+async function apiDelete(path) {
   return request('DELETE', path);
 }
 
@@ -93,7 +93,7 @@ export async function apiDelete(path) {
    Typed API methods matching backend endpoints
    ========================================================================= */
 
-export const api = {
+const api = {
   // Health & status
   health: () => apiGet('/health'),
   status: () => apiGet('/config/status'),
@@ -140,4 +140,6 @@ export const api = {
   getDashboard: () => apiGet('/analytics/dashboard'),
 };
 
-export { ApiError };
+// Expose api and ApiError globally
+window.api = api;
+window.ApiError = ApiError;
