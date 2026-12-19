@@ -102,10 +102,21 @@ const api = {
   register: (payload) => apiPost('/auth/register', payload),
   login: (payload) => apiPost('/auth/login', payload),
 
-  // Departments / Subjects
+  // Departments / Subjects (legacy - kept for backward compatibility)
   getDepartments: () => apiGet('/subjects/departments'),
   getSubjects: () => apiGet('/subjects'),
   createSubject: (payload) => apiPost('/subjects', payload),
+
+  // Spaces (new empty-first architecture)
+  getSpaces: () => apiGet('/spaces/'),
+  createSpace: (payload) => apiPost('/spaces/', payload),
+  getSpace: (id) => apiGet(`/spaces/${id}`),
+  updateSpace: (id, payload) => apiPut(`/spaces/${id}`, payload),
+  deleteSpace: (id) => apiDelete(`/spaces/${id}`),
+
+  // Subjects within a space
+  getSubjectsBySpace: (spaceId) => apiGet(`/spaces/${spaceId}/subjects`),
+  createSubjectInSpace: (spaceId, payload) => apiPost(`/spaces/${spaceId}/subjects`, payload),
 
   // Curriculum / Syllabus
   getSyllabuses: (subjectId) =>

@@ -2,7 +2,6 @@
    ROWIEE — Main Application
    SPA Router, State Management, Page Renderers
    Backend-integrated (Phase B)
-   All data comes from the FastAPI backend via api.js.
    Empty-first: no preset content, no mock data in runtime.
    ======================================== */
 
@@ -52,6 +51,22 @@ function updateConnectionIndicator(online) {
 }
 
 // ========================================
+// API Helper Wrappers
+// ========================================
+
+async function safeApi(fn, ...args) {
+  if (!AppState.isOnline) {
+    throw new Error('Backend is not reachable. Please check your connection.');
+  }
+  try {
+    return await fn(...args);
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(err.message || 'Request failed', 0, null);
+  }
+}
+
+// ========================================
 // Navigation & Routing
 // ========================================
 
@@ -96,7 +111,7 @@ async function navigate(page, element) {
     progress: 'Progress',
     'my-space': 'My Space',
   };
-  document.title = `ROWIEE — ${titles[page] || 'Dashboard'}`;
+  document.title = `ROWIEE - ${titles[page] || 'Dashboard'}`;
 }
 
 async function toggleMobileSidebar() {
@@ -196,10 +211,18 @@ function showError(container, message) {
 // ========================================
 
 async function renderDashboard() {
+  let spaces = [];
+  try {
+    spaces = await safeApi(api.getSpaces);
+  } catch (err) {
+    // If backend not available, show empty state
+    spaces = [];
+  }
+
   return `
     <div class="space-y-8">
       <!-- Header -->
-      <div class="flex flex-col items-center justify-center text-center py-20">
+      <div class="flex flex-col items-center justify-center py-20">
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center mb-6 shadow-lg shadow-blue-500/20">
           <i class="fa-solid fa-graduation-cap text-white text-2xl"></i>
         </div>
@@ -209,8 +232,6 @@ async function renderDashboard() {
         </p>
       </div>
 
-      <!-- Demo banner removed - no mock data -->
-      
       <!-- Two primary actions -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm hover:shadow-md transition-all cursor-pointer" onclick="createSpace()">
@@ -286,14 +307,12 @@ function errorView(message) {
 // ========================================
 
 async function renderLearningPaths() {
-  let subjects;
+  let spaces = [];
   try {
-    subjects = await safeApi(api.getSubjects);
+    spaces = await safeApi(api.getSpaces);
   } catch (err) {
-    return errorView(err.message);
+    spaces = [];
   }
-
-  const hasSubjects = subjects && subjects.length > 0;
 
   return `
     <div class="space-y-8">
@@ -307,36 +326,32 @@ async function renderLearningPaths() {
         </button>
       </div>
 
-      ${!hasSubjects ? `
+      ${!spaces || spaces.length === 0 ? `
         <div class="empty-state text-center py-20">
           <i class="fa-solid fa-book-open text-gray-300 text-4xl mb-4"></i>
-          <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">No subjects yet</h3>
-          <p class="text-sm text-gray-500">Create your first subject to start building your curriculum.</p>
-          <button onclick="createSubject()" class="mt-6 px-6 py-3 rounded-lg bg-blue-400 text-white text-sm font-medium hover:bg-blue-500 transition-colors">
-            Add Your First Subject
+          <h3 class="text-xl font-serif font-bold text-gray-900 mb-2">No spaces yet</h3>
+          <p class="text-sm text-gray-500">Create your first learning space to get started.</p>
+          <button onclick="createSpace()" class="mt-6 px-6 py-3 rounded-lg bg-blue-400 text-white text-sm font-medium hover:bg-blue-500 transition-colors">
+            Add Your First Space
           </button>
         </div>
       ` : `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          ${subjects.map(subject => `
-            <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="selectSubject('${subject.id}')">
+          ${spaces.map(space => `
+            <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="selectSubject('${space.id}')">
               <div class="flex items-center justify-between mb-6">
                 <div class="w-12 h-12 rounded-xl text-blue-600 bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
                   <i class="fa-solid fa-robot h-6 w-6"></i>
                 </div>
                 <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
               </div>
-              <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${subject.name}</h3>
-              <p class="text-sm text-gray-600 mb-4 line-clamp-2">${subject.description}</p>
+              <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${space.name}</h3>
+              <p class="text-sm text-gray-600 mb-4 line-clamp-2">${space.description}</p>
               <div class="space-y-2">
                 <div class="flex justify-between text-xs">
-                  <span class="text-gray-500">Topics</span>
-                  <span class="text-gray-900 font-medium">0 / 0</span>
+                  <span class="text-gray-500">Space</span>
+                  <span class="text-gray-900 font-medium">${space.status}</span>
                 </div>
-                <div class="w-full bg-gray-100 rounded-full h-1.5">
-                  <div class="bg-blue-400 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-                <p class="text-xs text-gray-500">0% complete</p>
               </div>
             </div>
           `).join('')}
@@ -346,7 +361,7 @@ async function renderLearningPaths() {
   `;
 }
 
-async function selectSubject(subjectId) {
+async function selectSubject(spaceId) {
   const main = document.getElementById('mainContent');
   main.innerHTML = `
     <div class="space-y-8">
@@ -355,19 +370,60 @@ async function selectSubject(subjectId) {
           <i class="fa-solid fa-arrow-left text-gray-500"></i>
         </button>
         <div>
-          <h1 class="text-3xl font-serif font-bold text-gray-900">Subject</h1>
-          <p class="text-gray-600 mt-1">Select a topic to start learning</p>
+          <h1 class="text-3xl font-serif font-bold text-gray-900">Subjects</h1>
+          <p class="text-gray-600 mt-1">Select a subject to start learning</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="subjects-list">
         <div class="text-center py-8 text-gray-500">
           <i class="fa-solid fa-inbox h-12 w-12 text-gray-300 mb-3"></i>
-          <p>No topics yet. Create your first topic to get started.</p>
+          <p>No subjects yet. Create your first subject to get started.</p>
         </div>
       </div>
     </div>
   `;
+
+  try {
+    const subjects = await safeApi(api.getSubjectsBySpace, spaceId);
+    if (subjects && subjects.length > 0) {
+      const container = document.getElementById('subjects-list');
+      container.innerHTML = subjects.map(subject => `
+        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm cursor-pointer hover:shadow-md transition-colors" onclick="selectTopic('${subject.id}')">
+          <div class="flex items-center justify-between mb-6">
+            <div class="w-12 h-12 rounded-xl text-blue-600 bg-blue-50 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <i class="fa-solid fa-robot h-6 w-6"></i>
+            </div>
+            <i class="fa-solid fa-chevron-right h-4 w-4 text-gray-300 group-hover:text-blue-400 transition-colors"></i>
+          </div>
+          <h3 class="text-lg font-serif font-bold text-gray-900 mb-2">${subject.name}</h3>
+          <p class="text-sm text-gray-600 mb-4 line-clamp-2">${subject.description}</p>
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-500">Subject</span>
+              <span class="text-gray-900 font-medium">${subject.status}</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-1.5">
+              <div class="bg-blue-400 h-1.5 rounded-full transition-all duration-500" style="width: ${subject.progress || 0}%"></div>
+            </div>
+            <p class="text-xs text-gray-500">${subject.progress || 0}% complete</p>
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (err) {
+    console.error('Failed to load subjects:', err);
+  }
+}
+
+async function selectTopic(topicId) {
+  AppState.activeTopic = { id: topicId };
+  await navigate('teacher', null);
+}
+
+async function startLesson(topicId) {
+  AppState.activeTopic = { id: topicId };
+  await navigate('teacher', null);
 }
 
 // ========================================
@@ -388,7 +444,7 @@ function renderTeacher() {
     <div class="flex h-[calc(100vh-80px)] overflow-hidden bg-gray-50">
       <div class="hidden lg:w-80 flex-col border-r border-gray-200 bg-white p-6">
         <h2 class="text-xl font-serif font-bold text-gray-900 mb-6">AI Teacher</h2>
-        
+
         <div class="space-y-3 mb-8">
           <p class="text-sm font-medium text-gray-900">Teaching Mode</p>
           ${modes.map(m => {
@@ -623,7 +679,7 @@ async function renderPlanner() {
                   ${['Today','Tomorrow','Wed','Thu','Fri','Sat','Sun'].map(day => `
                     <tr class="border-b border-gray-200 hover:bg-gray-50 transition-colors">
                       <td class="py-3 text-sm font-medium text-gray-900">${day}</td>
-                      <td class="py-3 text-sm text-gray-500">—</td>
+                      <td class="py-3 text-sm text-gray-600">—</td>
                       <td class="py-3 text-sm text-gray-600">—</td>
                       <td class="py-3 text-sm font-medium text-gray-400">No plan</td>
                     </tr>
@@ -1019,6 +1075,7 @@ async function renderMySpace() {
 // ========================================
 
 async function initApp() {
+  // Set theme
   setTheme(AppState.theme);
 
   const themeToggle = document.getElementById('themeToggle');
@@ -1038,6 +1095,7 @@ async function initApp() {
   await renderPage('dashboard');
 }
 
+// Expose navigate globally for HTML onclick
 window.navigate = navigate;
 window.startLesson = startLesson;
 window.selectSubject = selectSubject;
