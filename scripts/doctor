@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# =========================================================================
+# ROWIEE — Doctor Script
+# Verifies the full stack is healthy end to end.
+# =========================================================================
+
+set -euo pipefail
+
+BACKEND_URL="${ROWIEE_API_URL:-http://localhost:8000}"
+FRONTEND_URL="${ROWIEE_FRONTEND_URL:-http://localhost:8080}"
+DATABASE_URL="${DATABASE_URL:-sqlite:///./rowiee.db}"
+
+PASS_COUNT=0
+FAIL_COUNT=0
+
+pass() {
+  echo "  ✅ PASS: $1"
+  PASS_COUNT=$((PASS_COUNT + 1))
+}
+
+fail() {
+  echo "  ❌ FAIL: $1"
+  FAIL_COUNT=$((FAIL_COUNT + 1))
+}
+
+info() {
+  echo "  ℹ️  INFO: $1"
+}
+
+echo "================================================================"
+echo "  ROWIEE Doctor — System Health Check"
+echo "================================================================"
+echo ""
+
+# ---------------------------------------------------------------
+# 1. Backend /health endpoint
+# ---------------------------------------------------------------
+echo "1. Backend Health Endpoint"
+if curl -sf "${BACKEND_URL}/health" > /dev/null 2>&1; then
+  pass "Backend /health is reachable"
+else
+  fail "Backend /health is not reachable at ${BACKEND_URL}/health"
+fi
+
+# ---------------------------------------------------------------
+# 2. Backend /api/v1/config/status endpoint
+# ---------------------------------------------------------------
+echo "2. Backend Status Endpoint"
+if STATUS=$(curl -sf "${BACKEND_URL}/api/v1/config/status" 2>/dev/null); then
+  DB_OK=$(echo "${STATUS}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('database',False))" 2>/dev/null || echo "false")
+  AI_CFG=$(echo "${STATUS}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('ai_configured',False))" 2>/dev/null || echo "false")
+  AI_PROV=$(echo "${STATUS}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('ai_provider','unknown'))" 2>/dev/null || echo "unknown")
+
+  if [ "${DB_OK}" = "True" ]; then
+    pass "Database connection: OK"
+  else
+    fail "Database connection: FAILED"
+  fi
+
+  if [ "${AI_CFG}" = "True" ]; then
+    pass "AI provider configured: ${AI_PROV}"
+  else
+    info "AI provider not configured (add GEMINI_API_KEY or OPENAI_API_KEY to .env)"
+  fi
+else
+  fail "Backend /api/v1/config/status is not reachable"
+fi
+
+# ---------------------------------------------------------------
+# 3. Database connectivity
+# ---------------------------------------------------------------
+echo "3. Database Connectivity"
+if command -v python3 > /dev/null 2>&1; then
+  if python3 -c "
+import sqlalchemy
+from sqlalchemy import create_engine, text
+import os
+url = os.environ.get('DATABASE_URL', '${DATABASE_URL}')
+engine = create_engine(url)
+with engine.connect() as conn:
+    conn.execute(text('SELECT 1'))
+print('DB_OK')
+" 2>/dev/null; then
+    pass "Database is reachable and responsive"
+  else
+    fail "Database is not reachable"
+  fi
+else
+  fail "Python3 not available for database check"
+fi
+
+# ---------------------------------------------------------------
+# 4. Frontend can reach backend through API client
+# ---------------------------------------------------------------
+echo "4. Frontend → Backend Connectivity"
+if curl -sf "${FRONTEND_URL}/index.html" > /dev/null 2>&1; then
+  pass "Frontend is serving static files"
+else
+  fail "Frontend is not serving static files at ${FRONTEND_URL}/index.html"
+fi
+
+if curl -sf "${BACKEND_URL}/api/v1/config/status" > /dev/null 2>&1; then
+  pass "Frontend can reach backend API"
+else
+  fail "Frontend cannot reach backend API"
+fi
+
+# ---------------------------------------------------------------
+# 5. Environment configuration
+# ---------------------------------------------------------------
+echo "5. Environment Configuration"
+if [ -f backend/.env ]; then
+  pass "Backend .env file exists"
+else
+  info "Backend .env not found (copy .env.example to .env to configure)"
+fi
+
+if [ -f backend/.env.example ]; then
+  pass "Backend .env.example exists"
+else
+  fail "Backend .env.example is missing"
+fi
+
+if [ -f web/.env.example ]; then
+  pass "Frontend .env.example exists"
+else
+  info "Frontend .env.example not found (optional)"
+fi
+
+# ---------------------------------------------------------------
+# Summary
+# ---------------------------------------------------------------
+echo ""
+echo "================================================================"
+echo "  Results: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
+echo "================================================================"
+
+if [ "${FAIL_COUNT}" -gt 0 ]; then
+  exit 1
+fi
+
+exit 0
