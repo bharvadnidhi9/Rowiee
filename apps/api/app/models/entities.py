@@ -121,6 +121,7 @@ class Source(Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="uploaded")
     method: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     error_message: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    extracted_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
     space: Mapped[Space | None] = relationship(back_populates="sources")

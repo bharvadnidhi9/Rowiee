@@ -4,3 +4,8 @@
 - 2026-12-20: Monorepo uses `apps/api` (FastAPI) and `apps/web` (Next.js). Docker Compose provides Postgres (pgvector image) for local dev; SQLite fallback not used (spec requires Postgres).
 - 2026-12-20: `GEMINI_MODEL` default set via env; actual model verified at runtime when key exists. No key present in env => AI features show setup state.
 - 2026-12-20: On Windows dev, provide `scripts/doctor.ps1` + `make` targets where possible; primary verified path is docker compose + uvicorn + next dev.
+- 2026-12-20 (G2): Store extracted source text on `sources.extracted_text` so the review pane can show it without reopening the stored file.
+- 2026-12-20 (G2): Chunks deliberately overlap by 150 chars; exact reconstruction uses stored `char_start`/`char_end` rather than concatenation.
+- 2026-12-20 (G2): Postgres full-text search uses a generated `tsvector` column plus GIN index; a Python token-overlap fallback exists only for SQLite tests.
+- 2026-12-20 (G2): Structure generation retries Gemini once, then falls back to the deterministic heuristic parser; the returned `method` is always explicit.
+- 2026-12-20 (G2): OCR uses Gemini vision when a key exists, local Tesseract when installed, and otherwise returns a clear 422 setup error.

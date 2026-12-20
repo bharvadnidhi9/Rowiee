@@ -1,0 +1,24 @@
+G2 live smoke evidence - 2026-12-20
+Environment: Windows/PowerShell, local FastAPI on http://127.0.0.1:8000, Docker Postgres rowiee-db-1 (pgvector:pg16), no GEMINI_API_KEY configured.
+
+Migration verification:
+  cd apps/api; .\.venv\Scripts\python -m alembic downgrade c78449fb4dd0
+  Running downgrade e6f1a2b3c4d5 -> c78449fb4dd0, add source extracted text and chunk FTS
+  DOWNGRADE_EXIT=0
+
+  cd apps/api; .\.venv\Scripts\python -m alembic upgrade head
+  Running upgrade c78449fb4dd0 -> e6f1a2b3c4d5, add source extracted text and chunk FTS
+  UPGRADE_EXIT=0
+
+API smoke output (real curl calls against running server and Postgres):
+  REGISTER id=250931f5-34a4-4d4e-a981-8aeb2f454d03
+  SPACE id=c99c5a64-49d0-4145-9397-024f5b8b3f12
+  UPLOAD status=extracted size=64
+  STRUCTURE method=heuristic subjects=1
+  CONFIRM ok=True topics=3
+  RETRIEVE count=1 first_rank=0.06079271
+
+Notes:
+- The uploaded file was a real multipart TXT upload containing a numbered syllabus.
+- Retrieval used the Postgres generated tsvector/GIN path; the rank is produced by ts_rank.
+- No API key or secret value appears in this evidence file.

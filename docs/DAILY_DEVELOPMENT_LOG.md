@@ -1,6 +1,6 @@
-# ROWIEE — Daily Development Log
+# ROWIEE â€” Daily Development Log
 
-## 2026-12-17 | Phase: M0 — Repository Audit
+## 2026-12-17 | Phase: M0 â€” Repository Audit
 
 ### Objective
 Inspect the existing ROWIEE repository and prepare a migration plan for the web-first frontend rebuild.
@@ -10,7 +10,7 @@ Inspect the existing ROWIEE repository and prepare a migration plan for the web-
 
 ### Repository Audit Findings
 
-**Backend (`backend/`)** — FastAPI + SQLAlchemy + Alembic, Python 3.14:
+**Backend (`backend/`)** â€” FastAPI + SQLAlchemy + Alembic, Python 3.14:
 - Auth: register/login/JWT with argon2 password hashing, token versioning
 - Curriculum: syllabus upload, text extraction, topic hierarchy, roadmap approval
 - AI Teacher: provider abstraction (OpenAI, Gemini, local-template fallback), lessons, chat
@@ -20,13 +20,13 @@ Inspect the existing ROWIEE repository and prepare a migration plan for the web-
 - 13 backend tests passing
 - Entities: User, UserPreferences, Department, Subject, Syllabus, Unit, Chapter, Topic, Lesson, LearningSession, LearnerProfile, TopicMastery, Assessment, Question, AssessmentAttempt, Answer, LearningMistake, RevisionSchedule, Challenge, ChallengeTask, ChallengeSubmission, ChallengeEvaluation, AIProvider, AIUsageLog, LearningResource
 
-**Frontend (`web/`)** — Next.js 14.2.5, TypeScript, Tailwind, partial shadcn/ui:
+**Frontend (`web/`)** â€” Next.js 14.2.5, TypeScript, Tailwind, partial shadcn/ui:
 - Pages: dashboard, learning, planner, space, teacher, tests, challenges (skeleton implementations)
 - Components: navigation, sidebar (partial)
 - API client with axios
 - Node modules installed but build broken with Node.js v26
 
-**Android (`android/`)** — Kotlin skeleton with Room database (out of scope for Phase A)
+**Android (`android/`)** â€” Kotlin skeleton with Room database (out of scope for Phase A)
 
 ### Reusable Code
 - FastAPI backend API routes and schemas (all endpoints defined)
@@ -57,8 +57,8 @@ Inspect the existing ROWIEE repository and prepare a migration plan for the web-
 - Existing web pages are minimal skeletons needing full rewrite
 
 ### Next Task
-- Create `redesign/web-first-rowiee` branch ✅
-- Start M1 — Frontend Foundation
+- Create `redesign/web-first-rowiee` branch âœ…
+- Start M1 â€” Frontend Foundation
 
 ### Git Commit
 - Branch: `redesign/web-first-rowiee` (created from main)
@@ -66,17 +66,17 @@ Inspect the existing ROWIEE repository and prepare a migration plan for the web-
 
 ---
 
-## 2026-12-17 | Phase: M1 — Frontend Foundation
+## 2026-12-17 | Phase: M1 â€” Frontend Foundation
 
 ### Objective
 Build complete static SPA frontend with all 9 pages, responsive navigation, mock data persistence, and working interactions.
 
 ### Features/Files Changed
-- Created `web/static/css/style.css` — Complete design system (light academic + dark AI workspace themes)
-- Created `web/static/js/mock-data.js` — Realistic mock data with localStorage persistence layer
-- Created `web/static/js/app.js` — SPA router, state management, all page renderers, quiz logic, chat simulation
-- Created `web/static/index.html` — Main HTML shell with sidebar navigation, top bar, theme toggle
-- Updated `docs/DAILY_DEVELOPMENT_LOG.md` — M1 completion entry
+- Created `web/static/css/style.css` â€” Complete design system (light academic + dark AI workspace themes)
+- Created `web/static/js/mock-data.js` â€” Realistic mock data with localStorage persistence layer
+- Created `web/static/js/app.js` â€” SPA router, state management, all page renderers, quiz logic, chat simulation
+- Created `web/static/index.html` â€” Main HTML shell with sidebar navigation, top bar, theme toggle
+- Updated `docs/DAILY_DEVELOPMENT_LOG.md` â€” M1 completion entry
 
 ### Features Implemented
 - **Dashboard**: Metrics cards, today's plan, continue learning, challenge of week, upcoming revisions, recent activity
@@ -91,7 +91,7 @@ Build complete static SPA frontend with all 9 pages, responsive navigation, mock
 - All pages responsive (mobile sidebar, collapsible navigation)
 - LocalStorage persistence for all user data
 - Theme toggle (light/dark)
-- No dead buttons — every interactive element has a defined action
+- No dead buttons â€” every interactive element has a defined action
 
 ### Tests Executed
 - Files created and syntax-checked manually
@@ -99,7 +99,7 @@ Build complete static SPA frontend with all 9 pages, responsive navigation, mock
 - Frontend: Ready for Playwright E2E tests
 
 ### Known Issues
-- Node.js v26 incompatible with Next.js 14 build — using static HTML/JS SPA instead (works immediately without build)
+- Node.js v26 incompatible with Next.js 14 build â€” using static HTML/JS SPA instead (works immediately without build)
 - Next.js source files in `web/app/` remain as skeleton for future migration
 
 ### Next Task
@@ -112,15 +112,15 @@ Build complete static SPA frontend with all 9 pages, responsive navigation, mock
 
 ---
 
-## 2026-12-17 | Phase: M1.5 — Backend Integration (Phase B Start)
+## 2026-12-17 | Phase: M1.5 â€” Backend Integration (Phase B Start)
 
 ### Objective
 Connect the frontend to the FastAPI backend with real API calls, CORS, and device-based authentication.
 
 ### Features/Files Changed
-- Modified `backend/app/main.py` — Added CORS middleware with configurable origins
-- Modified `backend/app/core/config.py` — Added CORS_ORIGINS setting
-- Modified `web/static/js/app.js` — Full backend integration:
+- Modified `backend/app/main.py` â€” Added CORS middleware with configurable origins
+- Modified `backend/app/core/config.py` â€” Added CORS_ORIGINS setting
+- Modified `web/static/js/app.js` â€” Full backend integration:
   - API base URL configuration (http://10.42.42.1:8000/api/v1)
   - Device-based auto-authentication (register/login on first visit, no visible login screen)
   - JWT token storage in localStorage
@@ -133,25 +133,25 @@ Connect the frontend to the FastAPI backend with real API calls, CORS, and devic
   - Challenges fetches from /challenges
 
 ### Backend Endpoints Integrated
-- POST /auth/register — Device auto-registration
-- POST /auth/login — Device auto-login
-- GET /analytics/dashboard — Dashboard data (plan, mastery, revisions)
-- GET /subjects — Subjects/departments
-- GET /subjects/departments — Department list
-- POST /assessments/generate — Topic-based assessment generation
-- POST /assessments/{id}/attempts — Assessment submission
-- POST /learning/chat — AI Teacher conversation
-- GET /challenges — Weekly challenges
+- POST /auth/register â€” Device auto-registration
+- POST /auth/login â€” Device auto-login
+- GET /analytics/dashboard â€” Dashboard data (plan, mastery, revisions)
+- GET /subjects â€” Subjects/departments
+- GET /subjects/departments â€” Department list
+- POST /assessments/generate â€” Topic-based assessment generation
+- POST /assessments/{id}/attempts â€” Assessment submission
+- POST /learning/chat â€” AI Teacher conversation
+- GET /challenges â€” Weekly challenges
 
 ### Tests Executed
-- Backend health check: ✅ http://127.0.0.1:8000/health returns OK
-- CORS middleware: ✅ Added and verified
-- JavaScript syntax: ✅ app.js passes node --check
+- Backend health check: âœ… http://127.0.0.1:8000/health returns OK
+- CORS middleware: âœ… Added and verified
+- JavaScript syntax: âœ… app.js passes node --check
 
 ### Known Issues
-- Backend auth required on most endpoints — device auto-auth handles this
-- Some endpoints may return 401 if device auth fails — falls back to localStorage mock data
-- Node.js v26 incompatible with Next.js 14 build — static SPA used instead
+- Backend auth required on most endpoints â€” device auto-auth handles this
+- Some endpoints may return 401 if device auth fails â€” falls back to localStorage mock data
+- Node.js v26 incompatible with Next.js 14 build â€” static SPA used instead
 
 ### Next Task
 - Run Playwright E2E tests for critical user journeys
@@ -163,57 +163,57 @@ Connect the frontend to the FastAPI backend with real API calls, CORS, and devic
 
 ---
 
-## 2026-12-17 | Phase: R1 — Backend Connection (Phase B Start)
+## 2026-12-17 | Phase: R1 â€” Backend Connection (Phase B Start)
 
 ### Objective
 Connect frontend to FastAPI backend with typed API client, remove mock data from runtime, add CORS, /api/status endpoint, Docker Compose, doctor script, and connection status indicator.
 
 ### Features/Files Changed
-- Modified `backend/app/main.py` — Added CORS middleware with configurable origins
-- Modified `backend/app/core/config.py` — Added CORS_ORIGINS setting
-- Modified `backend/app/api/config.py` — Added `/api/v1/config/status` endpoint returning DB status, AI provider, AI configured status
-- Modified `backend/app/schemas/dto.py` — Added `StatusOut` Pydantic schema
-- Created `backend/.env.example` — Placeholder environment configuration
-- Created `backend/Dockerfile` — Multi-stage Docker build for backend
-- Created `docker-compose.yml` — PostgreSQL + backend + frontend in one command
-- Created `scripts/doctor` — Health check script verifying DB, backend, frontend, secrets
-- Created `web/static/js/api.js` — Typed API client with retry, timeout, auth headers
-- Modified `web/static/js/app.js` — Rewrote to use API client instead of mock data; added connection status indicator
-- Modified `web/static/index.html` — Added api.js script tag, connection status indicator in top bar
-- Updated `docs/DAILY_DEVELOPMENT_LOG.md` — R1 completion entry
+- Modified `backend/app/main.py` â€” Added CORS middleware with configurable origins
+- Modified `backend/app/core/config.py` â€” Added CORS_ORIGINS setting
+- Modified `backend/app/api/config.py` â€” Added `/api/v1/config/status` endpoint returning DB status, AI provider, AI configured status
+- Modified `backend/app/schemas/dto.py` â€” Added `StatusOut` Pydantic schema
+- Created `backend/.env.example` â€” Placeholder environment configuration
+- Created `backend/Dockerfile` â€” Multi-stage Docker build for backend
+- Created `docker-compose.yml` â€” PostgreSQL + backend + frontend in one command
+- Created `scripts/doctor` â€” Health check script verifying DB, backend, frontend, secrets
+- Created `web/static/js/api.js` â€” Typed API client with retry, timeout, auth headers
+- Modified `web/static/js/app.js` â€” Rewrote to use API client instead of mock data; added connection status indicator
+- Modified `web/static/index.html` â€” Added api.js script tag, connection status indicator in top bar
+- Updated `docs/DAILY_DEVELOPMENT_LOG.md` â€” R1 completion entry
 
 ### Features Implemented
-- **Backend `/api/v1/config/status`** — Returns `status`, `database`, `ai_provider`, `ai_configured`, `version`
-- **CORS** — Configured for frontend origins (3000, 8080)
-- **Typed API client** — `web/static/js/api.js` with retry, timeout, auth headers, error handling
-- **Connection status indicator** — Visible in top bar showing Connected/Disconnected state
-- **Error states** — All page renderers show error UI when API calls fail
-- **No mock data in runtime** — All data comes from backend API; mock-data.js no longer imported
-- **Docker Compose** — `docker-compose.yml` starts PostgreSQL + backend + frontend with one command
-- **Doctor script** — `scripts/doctor` checks DB, backend health, /api/v1/config/status, frontend, env config
+- **Backend `/api/v1/config/status`** â€” Returns `status`, `database`, `ai_provider`, `ai_configured`, `version`
+- **CORS** â€” Configured for frontend origins (3000, 8080)
+- **Typed API client** â€” `web/static/js/api.js` with retry, timeout, auth headers, error handling
+- **Connection status indicator** â€” Visible in top bar showing Connected/Disconnected state
+- **Error states** â€” All page renderers show error UI when API calls fail
+- **No mock data in runtime** â€” All data comes from backend API; mock-data.js no longer imported
+- **Docker Compose** â€” `docker-compose.yml` starts PostgreSQL + backend + frontend with one command
+- **Doctor script** â€” `scripts/doctor` checks DB, backend health, /api/v1/config/status, frontend, env config
 
 ### Backend Endpoints Integrated
-- `GET /api/v1/config/status` — Backend health, DB status, AI provider status
-- `GET /api/v1/config/providers` — AI provider capabilities
-- `GET /api/v1/health` — Basic health check
-- `GET /api/v1/analytics/dashboard` — Dashboard data
-- `GET /api/v1/subjects/departments` — Departments
-- `GET /api/v1/subjects` — Subjects
-- `POST /assessments/generate` — Assessment generation
-- `POST /assessments/{id}/attempts` — Assessment submission
-- `POST /learning/chat` — AI Teacher conversation
-- `GET /challenges` — Weekly challenges
+- `GET /api/v1/config/status` â€” Backend health, DB status, AI provider status
+- `GET /api/v1/config/providers` â€” AI provider capabilities
+- `GET /api/v1/health` â€” Basic health check
+- `GET /api/v1/analytics/dashboard` â€” Dashboard data
+- `GET /api/v1/subjects/departments` â€” Departments
+- `GET /api/v1/subjects` â€” Subjects
+- `POST /assessments/generate` â€” Assessment generation
+- `POST /assessments/{id}/attempts` â€” Assessment submission
+- `POST /learning/chat` â€” AI Teacher conversation
+- `GET /challenges` â€” Weekly challenges
 
 ### Tests Executed
-- Backend health check: ✅ `http://127.0.0.1:8000/health` returns OK
-- Backend status endpoint: ✅ `http://127.0.0.1:8000/api/v1/config/status` returns DB: true, AI configured: false
-- Frontend HTML loads: ✅ `http://localhost:8080/index.html` returns 200 with all nav links
-- JavaScript syntax: ✅ `app.js` and `api.js` pass `node --check`
+- Backend health check: âœ… `http://127.0.0.1:8000/health` returns OK
+- Backend status endpoint: âœ… `http://127.0.0.1:8000/api/v1/config/status` returns DB: true, AI configured: false
+- Frontend HTML loads: âœ… `http://localhost:8080/index.html` returns 200 with all nav links
+- JavaScript syntax: âœ… `app.js` and `api.js` pass `node --check`
 
 ### Known Issues
-- Backend uses SQLite (not PostgreSQL) — Docker Compose configures PostgreSQL but local dev uses SQLite
-- No live AI provider keys configured — `ai_configured: false` in status response
-- Node.js v26 incompatible with Next.js 14 build — static HTML/JS SPA used instead
+- Backend uses SQLite (not PostgreSQL) â€” Docker Compose configures PostgreSQL but local dev uses SQLite
+- No live AI provider keys configured â€” `ai_configured: false` in status response
+- Node.js v26 incompatible with Next.js 14 build â€” static HTML/JS SPA used instead
 - Next.js source files in `web/app/` remain as skeleton for future migration
 
 ### Next Task
@@ -226,70 +226,70 @@ Connect frontend to FastAPI backend with typed API client, remove mock data from
 
 ---
 
-## 2026-12-17 | Phase: R2 — Empty-first Product and Learning Library
+## 2026-12-17 | Phase: R2 â€” Empty-first Product and Learning Library
 
 ### Objective
 Implement empty-first learning library: remove all mock data, add Space/Subject/Chapter/Topic/Note CRUD via backend API, empty-first home page, localStorage persistence only as fallback.
 
 ### Features/Files Changed
-- **Deleted** `web/static/js/mock-data.js` content — replaced with empty placeholder (mock data only for tests)
-- **Rewrote** `web/static/js/app.js` — Empty-first dashboard, learning paths, teacher, planner, practice, mistakes, challenges, progress, my-space pages. All data from backend API via `api.js`. No hardcoded mock data.
-- **Modified** `web/static/index.html` — Added `api.js` script tag, connection status indicator
-- **Modified** `backend/app/models/entities.py` — Added Space, SpaceSubject, SpaceChapter, SpaceTopic, Note, Source, SourceChunk, Conversation, Message models
-- **Created** `backend/migrations/versions/25a086a929ca_add_space_space_subject_space_chapter_.py` — Alembic migration for new models
-- **Created** `backend/app/api/spaces.py` — Full CRUD API for Space, Subject, Chapter, Topic, Note (CRUD + list endpoints)
-- **Modified** `backend/app/main.py` — Registered spaces router
-- **Modified** `web/static/index.html` — Added api.js script tag, connection status indicator
+- **Deleted** `web/static/js/mock-data.js` content â€” replaced with empty placeholder (mock data only for tests)
+- **Rewrote** `web/static/js/app.js` â€” Empty-first dashboard, learning paths, teacher, planner, practice, mistakes, challenges, progress, my-space pages. All data from backend API via `api.js`. No hardcoded mock data.
+- **Modified** `web/static/index.html` â€” Added `api.js` script tag, connection status indicator
+- **Modified** `backend/app/models/entities.py` â€” Added Space, SpaceSubject, SpaceChapter, SpaceTopic, Note, Source, SourceChunk, Conversation, Message models
+- **Created** `backend/migrations/versions/25a086a929ca_add_space_space_subject_space_chapter_.py` â€” Alembic migration for new models
+- **Created** `backend/app/api/spaces.py` â€” Full CRUD API for Space, Subject, Chapter, Topic, Note (CRUD + list endpoints)
+- **Modified** `backend/app/main.py` â€” Registered spaces router
+- **Modified** `web/static/index.html` â€” Added api.js script tag, connection status indicator
 
 ### Features Implemented
-- **Empty-first dashboard** — Shows "Ready to learn?" with "Create a Space" and "Upload a Syllabus" buttons. No preset content.
-- **Empty-first learning paths** — Shows "No subjects yet" with "Add Subject" button when no subjects exist.
-- **Empty-first AI Teacher** — Shows empty state when no conversation exists.
-- **Empty-first planner, practice, mistakes, challenges, progress, my-space** — All show empty states when no data.
-- **Backend Space CRUD** — `POST /api/v1/spaces/`, `GET /api/v1/spaces/`, `GET /api/v1/spaces/{id}`, `PUT /api/v1/spaces/{id}`, `DELETE /api/v1/spaces/{id}`
-- **Backend Subject CRUD** — `POST /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/subjects/{id}`, `PUT /api/v1/subjects/{id}`, `DELETE /api/v1/subjects/{id}`
-- **Backend Chapter CRUD** — `POST /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/chapters/{id}`, `PUT /api/v1/chapters/{id}`, `DELETE /api/v1/chapters/{id}`
-- **Backend Topic CRUD** — `POST /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/topics/{id}`, `PUT /api/v1/topics/{id}`, `DELETE /api/v1/topics/{id}`
-- **Backend Note CRUD** — `POST /api/v1/topics/{topic_id}/notes`, `GET /api/v1/topics/{topic_id}/notes`, `GET /api/v1/notes/{id}`, `PUT /api/v1/notes/{id}`, `DELETE /api/v1/notes/{id}`
+- **Empty-first dashboard** â€” Shows "Ready to learn?" with "Create a Space" and "Upload a Syllabus" buttons. No preset content.
+- **Empty-first learning paths** â€” Shows "No subjects yet" with "Add Subject" button when no subjects exist.
+- **Empty-first AI Teacher** â€” Shows empty state when no conversation exists.
+- **Empty-first planner, practice, mistakes, challenges, progress, my-space** â€” All show empty states when no data.
+- **Backend Space CRUD** â€” `POST /api/v1/spaces/`, `GET /api/v1/spaces/`, `GET /api/v1/spaces/{id}`, `PUT /api/v1/spaces/{id}`, `DELETE /api/v1/spaces/{id}`
+- **Backend Subject CRUD** â€” `POST /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/spaces/{space_id}/subjects`, `GET /api/v1/subjects/{id}`, `PUT /api/v1/subjects/{id}`, `DELETE /api/v1/subjects/{id}`
+- **Backend Chapter CRUD** â€” `POST /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/subjects/{subject_id}/chapters`, `GET /api/v1/chapters/{id}`, `PUT /api/v1/chapters/{id}`, `DELETE /api/v1/chapters/{id}`
+- **Backend Topic CRUD** â€” `POST /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/chapters/{chapter_id}/topics`, `GET /api/v1/topics/{id}`, `PUT /api/v1/topics/{id}`, `DELETE /api/v1/topics/{id}`
+- **Backend Note CRUD** â€” `POST /api/v1/topics/{topic_id}/notes`, `GET /api/v1/topics/{topic_id}/notes`, `GET /api/v1/notes/{id}`, `PUT /api/v1/notes/{id}`, `DELETE /api/v1/notes/{id}`
 
 ### Backend Endpoints Integrated (new)
-- `POST /api/v1/spaces/` — Create space
-- `GET /api/v1/spaces/` — List spaces
-- `GET /api/v1/spaces/{id}` — Get space
-- `PUT /api/v1/spaces/{id}` — Update space
-- `DELETE /api/v1/spaces/{id}` — Delete space
-- `POST /api/v1/spaces/{space_id}/subjects` — Create subject
-- `GET /api/v1/spaces/{space_id}/subjects` — List subjects
-- `GET /api/v1/subjects/{id}` — Get subject
-- `PUT /api/v1/subjects/{id}` — Update subject
-- `DELETE /api/v1/subjects/{id}` — Delete subject
-- `POST /api/v1/subjects/{subject_id}/chapters` — Create chapter
-- `GET /api/v1/subjects/{subject_id}/chapters` — List chapters
-- `GET /api/v1/chapters/{id}` — Get chapter
-- `PUT /api/v1/chapters/{id}` — Update chapter
-- `DELETE /api/v1/chapters/{id}` — Delete chapter
-- `POST /api/v1/chapters/{chapter_id}/topics` — Create topic
-- `GET /api/v1/chapters/{chapter_id}/topics` — List topics
-- `GET /api/v1/topics/{id}` — Get topic
-- `PUT /api/v1/topics/{id}` — Update topic
-- `DELETE /api/v1/topics/{id}` — Delete topic
-- `POST /api/v1/topics/{topic_id}/notes` — Create note
-- `GET /api/v1/topics/{topic_id}/notes` — List notes
-- `GET /api/v1/notes/{id}` — Get note
-- `PUT /api/v1/notes/{id}` — Update note
-- `DELETE /api/v1/notes/{id}` — Delete note
+- `POST /api/v1/spaces/` â€” Create space
+- `GET /api/v1/spaces/` â€” List spaces
+- `GET /api/v1/spaces/{id}` â€” Get space
+- `PUT /api/v1/spaces/{id}` â€” Update space
+- `DELETE /api/v1/spaces/{id}` â€” Delete space
+- `POST /api/v1/spaces/{space_id}/subjects` â€” Create subject
+- `GET /api/v1/spaces/{space_id}/subjects` â€” List subjects
+- `GET /api/v1/subjects/{id}` â€” Get subject
+- `PUT /api/v1/subjects/{id}` â€” Update subject
+- `DELETE /api/v1/subjects/{id}` â€” Delete subject
+- `POST /api/v1/subjects/{subject_id}/chapters` â€” Create chapter
+- `GET /api/v1/subjects/{subject_id}/chapters` â€” List chapters
+- `GET /api/v1/chapters/{id}` â€” Get chapter
+- `PUT /api/v1/chapters/{id}` â€” Update chapter
+- `DELETE /api/v1/chapters/{id}` â€” Delete chapter
+- `POST /api/v1/chapters/{chapter_id}/topics` â€” Create topic
+- `GET /api/v1/chapters/{chapter_id}/topics` â€” List topics
+- `GET /api/v1/topics/{id}` â€” Get topic
+- `PUT /api/v1/topics/{id}` â€” Update topic
+- `DELETE /api/v1/topics/{id}` â€” Delete topic
+- `POST /api/v1/topics/{topic_id}/notes` â€” Create note
+- `GET /api/v1/topics/{topic_id}/notes` â€” List notes
+- `GET /api/v1/notes/{id}` â€” Get note
+- `PUT /api/v1/notes/{id}` â€” Update note
+- `DELETE /api/v1/notes/{id}` â€” Delete note
 
 ### Tests Executed
-- Backend health check: ✅ `http://127.0.0.1:8000/health` returns OK
-- Backend status endpoint: ✅ `http://127.0.0.1:8000/api/v1/config/status` returns DB: true
-- Frontend HTML loads: ✅ `http://localhost:8080/index.html` returns 200
-- JavaScript syntax: ✅ `app.js` and `api.js` pass `node --check`
-- Backend models import: ✅ All new models load correctly
-- Alembic migration: ✅ Generated and applied successfully
+- Backend health check: âœ… `http://127.0.0.1:8000/health` returns OK
+- Backend status endpoint: âœ… `http://127.0.0.1:8000/api/v1/config/status` returns DB: true
+- Frontend HTML loads: âœ… `http://localhost:8080/index.html` returns 200
+- JavaScript syntax: âœ… `app.js` and `api.js` pass `node --check`
+- Backend models import: âœ… All new models load correctly
+- Alembic migration: âœ… Generated and applied successfully
 
 ### Known Issues
-- No live AI provider keys configured — `ai_configured: false` in status response
-- Node.js v26 incompatible with Next.js 14 build — static HTML/JS SPA used instead
+- No live AI provider keys configured â€” `ai_configured: false` in status response
+- Node.js v26 incompatible with Next.js 14 build â€” static HTML/JS SPA used instead
 - Next.js source files in `web/app/` remain as skeleton for future migration
 - Frontend CRUD UI for spaces/subjects/topics/notes not yet fully wired to backend (frontend still uses mock data for some views)
 
@@ -337,6 +337,18 @@ pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
 - Added library CRUD: spaces/subjects/chapters/topics + reorder endpoints + bulk topic import; tenant isolation enforced (user_id scoped queries).
 - Config: CORS origins from env, DB URL from env (Postgres default; tests use sqlite in-memory).
 - Tests (real): cd apps/api; .\.venv\Scripts\python -m pytest -q => 12 passed in 2.26s (after fixing test isolation). Covers health, auth register/login/me/logout/wrong password, space CRUD empty-first, tree CRUD+reorder+bulk, tenant isolation, nested tenant isolation, validation, cascade delete, reorder dense positions, bulk empty rejected.
-- Migrations: lembic upgrade head applied on local Postgres (pgvector container) to c78449fb4dd0.
+- Migrations: alembic upgrade head applied on local Postgres (pgvector container) to c78449fb4dd0.
 - Known limits: no rate limiting yet; no frontend auth wiring yet; AI/chat/sources not implemented; running uvicorn process may need restart to pick latest schema/model edits.
 - Next: G2 sources & syllabus upload/extraction/structuring/review/confirm.
+
+## 2026-12-20 (G2 sources and syllabus)
+- Added upload pipeline with extension + magic-byte + size validation, traversal rejection, random stored names, and storage outside public paths.
+- Added extraction for TXT/PDF/DOCX, Gemini vision OCR when a key exists, local Tesseract fallback, and a clear 422 OCR-unavailable state otherwise.
+- Added chunking with character spans and overlap; added Postgres generated `tsvector` + GIN FTS migration and a test-only SQLite ranking fallback.
+- Added source lifecycle (`uploaded -> extracted -> structured -> confirmed`, with `failed` terminal), structure review, confirm-to-library, chunk viewer and filtered retrieval endpoints.
+- Added Gemini provider wrapper with typed errors and strict Pydantic JSON validation; structuring retries once then uses a deterministic heuristic parser and always reports `method`.
+- Tests (real): `cd apps/api; .\.venv\Scripts\python -m pytest -q` => 20 passed in 3.70s (12 G1 + 8 G2). G2 covers real PDF/DOCX/TXT fixtures, PNG OCR-unavailable, spoof/corrupt/oversize/traversal/unsupported uploads, tenant isolation, heuristic + AI structure, retry fallback, illegal transition, confirm tree creation, filtered retrieval, SQL/prompt injection as data, and chunk span completeness.
+- Migrations (real Postgres): `alembic downgrade c78449fb4dd0` then `alembic upgrade head` both exited 0.
+- Live smoke (real API + Postgres): register -> create space -> upload TXT -> structure (heuristic) -> confirm (3 topics) -> retrieve "Genetics" (1 result, rank 0.06079271). Evidence: `docs/evidence/G2_LIVE_SMOKE.txt`.
+- Known limits: live Gemini still unverified (no key); frontend not wired to sources yet.
+- Next: G3 AI (mode prompts, SSE chat, conversations, quiz/explain/summarize, rate limits).
