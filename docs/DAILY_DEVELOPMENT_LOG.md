@@ -364,3 +364,16 @@ pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
 - Bugs fixed: streaming generator used the wrong session factory under test overrides (now uses the request-scoped session); broad quiz generation had no chunks when query tokens did not match (now falls back to all in-scope chunks).
 - Known limits: live Gemini not verified (no key); Next.js proxy SSE buffering not verified live until a key exists.
 - Next: G4 learning engine (planner, attempts, mistakes, mastery, streak, progress, notes, bookmarks, export).
+
+## 2026-12-20 (G4 learning engine)
+- Added planner sessions CRUD and completion with user-timezone normalization, half-open overlap detection (including midnight crossing and DST), 409 conflicts, and one `session_completed` event per session.
+- Added assessments with hidden correct answers until review, attempt lifecycle `created -> in_progress -> submitted`, answer upserts, server-enforced timer expiry, idempotent double submit, and review with explanations.
+- Added exactly-one Mistake per wrong answer, one revision event/mastery bump per mistake ever, and explanation endpoint with typed no-key setup error.
+- Added pure learning rules with Hypothesis properties for score, mastery, overlap symmetry, and aggregate recomputation; streak and DST boundaries are explicitly tested.
+- Added progress summary/activity/mastery/streak endpoints, notes/bookmarks CRUD, and tenant-scoped JSON export that excludes password hashes.
+- Tests (real): `cd apps/api; .\.venv\Scripts\python -m pytest -q` => 47 passed in 26.49s (12 G1 + 8 G2 + 11 G3 + 16 G4). Includes a threaded double-submit test using a file-backed SQLite test DB.
+- Migrations (real Postgres): `alembic upgrade head`, `downgrade e6f1a2b3c4d5`, `upgrade head` all exited 0 for revision a1b2c3d4e5f6 (assessment timer fields).
+- Live smoke (real API + Postgres): registered a user, built a library tree, created and started a 3-question assessment, submitted 2-answer and 3-answer attempts, saw mistakes/mastery/quiz event update, completed a planned session, created a note/bookmark, and exported only own data without a password hash. Evidence: `docs/evidence/G4_LIVE_SMOKE.txt`.
+- Bugs fixed: invalid-choice test used a submitted attempt (now uses a fresh in-progress attempt); single GET routes for mistakes/notes/bookmarks were missing (added); parallel submit needed a read-transaction refresh and process mutex to be idempotent.
+- Known limits: process-local submit mutex; multi-worker deployments need a shared lock. Mistake explanation is unverified live because no Gemini key exists.
+- Next: G5 frontend foundation (design tokens, fonts, 3D scene, shell, typed API client, auth pages).

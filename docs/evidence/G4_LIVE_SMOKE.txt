@@ -1,0 +1,37 @@
+G4 live smoke evidence - 2026-12-20
+Environment: Windows/PowerShell, local FastAPI on http://127.0.0.1:8000, Docker Postgres rowiee-db-1 (pgvector:pg16), no GEMINI_API_KEY configured.
+
+Migration verification (real Postgres):
+  alembic upgrade head          -> e6f1a2b3c4d5 -> a1b2c3d4e5f6, add assessment timer fields, exit 0
+  alembic downgrade e6f1a2b3c4d5 -> a1b2c3d4e5f6 -> e6f1a2b3c4d5, exit 0
+  alembic upgrade head          -> e6f1a2b3c4d5 -> a1b2c3d4e5f6, exit 0
+
+Real HTTP flow (register -> library tree -> assessment -> attempt -> submit -> progress -> planner -> personal data -> export):
+  REGISTER id=cdd3966a-1296-49b4-b75f-21277f6d9c70 timezone=Asia/Kolkata
+  TOPIC id=a4e50350-b844-4b59-bde3-39002f808566
+  ASSESSMENT id=0ce52845-4755-42ca-8584-4058b1991db7 questions=3
+  ATTEMPT id=4a77c56c-f766-4acd-b003-706d2950e3d7 status=in_progress
+
+First attempt intentionally included an invalid choice on question 2, so only 2 answers were recorded:
+  SUBMIT score=66.67 correct=2 mistakes=0
+  MISTAKES count=0
+  PROGRESS events=0 quizzes=0 mastery=0.2 streak=0
+
+Second attempt answered all 3 questions with one deliberate wrong answer:
+  SUBMIT2 score=66.67 correct=2 mistakes=1
+  MISTAKES2 count=1
+  PROGRESS2 events=2 quizzes=1 sessions=1 mastery=0.34 streak=1
+  REVIEW answers=3 first_correct=True
+
+Planner and personal data:
+  SESSION completed=completed
+  NOTE id=2df17451-2d96-4a8b-b578-255cd2d97140
+  BOOKMARK id=cef2a6de-cfaa-4467-ab3b-6391df3f5b99
+  EXPORT topics=1 events=1 has_password=False
+  HEALTH {"status":"ok","service":"rowiee-api","version":"0.1.0"}
+
+Notes:
+- The quiz event appeared only when at least 3 answers were submitted; the 2-answer attempt did not create one.
+- The session completion created the other qualifying event, which is why streak=1.
+- Export contained only the authenticated user's rows and no password hash.
+- No API key or secret value appears in this evidence file.

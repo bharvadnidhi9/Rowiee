@@ -187,6 +187,7 @@ class Assessment(Base):
     topic_id: Mapped[str | None] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"), index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(300), nullable=False, default="Quiz")
     kind: Mapped[str] = mapped_column(String(40), nullable=False, default="quiz")
+    time_limit_seconds: Mapped[int] = mapped_column(Integer, default=600, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     questions: Mapped[list[Question]] = relationship(back_populates="assessment", cascade="all, delete-orphan")
     attempts: Mapped[list[Attempt]] = relationship(back_populates="assessment", cascade="all, delete-orphan")
@@ -215,6 +216,7 @@ class Attempt(Base):
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     assessment: Mapped[Assessment] = relationship(back_populates="attempts")
     answers: Mapped[list[Answer]] = relationship(back_populates="attempt", cascade="all, delete-orphan")
 

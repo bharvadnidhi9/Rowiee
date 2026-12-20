@@ -76,3 +76,34 @@
 - `/api/ai/explain` and `/api/ai/summarize` return generated text plus source refs; summarize can read a whole confirmed source by id.
 - AI endpoints use a concurrency-safe in-process fixed-window limiter: 30 requests per user per endpoint per 60 seconds. Exceeding it returns 429.
 - Gemini failures map to typed errors: `not_configured` (503), `invalid_key` (401), `rate_limited` (429), `bad_response` (502), `gemini_error` (502). API keys are redacted from error strings.
+
+## Planner (G4)
+
+- Study sessions are stored as naive UTC. A client may send timezone-aware timestamps or naive wall-clock timestamps; naive values are interpreted in the user's stored timezone and normalized to UTC.
+- Overlap uses the half-open interval rule `[start, end)`: two sessions overlap iff `start_a < end_b` and `start_b < end_a`. This handles midnight crossing because the end timestamp may be on the next day. DST is handled by converting local wall time with `ZoneInfo` before comparison; ambiguous DST times resolve with `fold=0`.
+- Creation and rescheduling reject overlaps with existing `planned` sessions using HTTP 409. `completed` and `cancelled` sessions do not block the calendar.
+- Completion is idempotent: the first completion sets status `completed`, records `completed_at`, and creates exactly one `session_completed` ActivityEvent. Repeat completion creates no new event.
+
+## Assessments and attempts (G4)
+
+- An assessment owns ordered questions. `correct_answer` is never returned by create/list/detail endpoints; it is only returned after submit through the review endpoint.
+- The attempt state machine is `created -> in_progress -> submitted`. `created` attempts reject answers and submits with 409. `POST /api/assessments/{id}/start` creates then immediately transitions the attempt to `in_progress` and sets `expires_at`.
+- Answering upserts one row per `(attempt_id, question_id)`. A selected value must be one of the question's choices. After submit, answers are rejected with 409.
+- `POST /api/attempts/{id}/submit` is idempotent. The first submit sets `score = correct / total_questions * 100`, where unanswered questions count as incorrect. A second submit returns `already_submitted: true` and creates no new mistakes, mastery change or activity event.
+- `POST /api/attempts/{id}/expire` submits only after `expires_at`; an early expiry call returns 409. Double-submit is serialized by a process mutex so concurrent calls produce one submission. Multi-worker deployments should replace this with a shared database or Redis lock.
+- Exactly one Mistake is created for each wrong Answer row in an attempt. Unanswered questions reduce the score but do not create a Mistake because there is no wrong answer row.
+- Review is only available for submitted attempts and returns selected answers, correct answers, correctness and explanations.
+
+## Mastery and streaks (G4)
+
+- After each quiz submit with a topic, `mastery = clamp(0.7 * old + 0.3 * (correct / total), 0, 1)`.
+- The first transition of a Mistake to `revised` adds `0.05` mastery (capped at 1) and creates one `mistake_revised` ActivityEvent. Toggling the card back to `new` or repeating `revised` never creates another event or bump.
+- A local day counts toward a streak only for qualifying ActivityEvents: `topic_completed` with `knowledge_check=true`, `quiz_submitted` with at least 3 answers, `session_completed`, or `mistake_revised`. App opens, refreshes, empty chats and repeated trivial actions do not count.
+- Current streak counts consecutive qualifying local days ending today, or ending yesterday if today is not yet complete. A gap older than yesterday resets it to 0. Longest streak is the longest consecutive run in history.
+- All progress aggregates are recomputed from ActivityEvents; no separate counter table is trusted.
+
+## Notes, bookmarks and export (G4)
+
+- Notes store raw markdown and are always scoped to the authenticated user. A topic link is validated against the user's own tree.
+- Bookmarks are unique per `(user_id, topic_id)`; a duplicate returns 409.
+- `/api/export` returns only the authenticated user's rows across all tables. It explicitly excludes password hashes and file bytes.
