@@ -1,6 +1,6 @@
-# BUILD PLAN
+﻿# BUILD PLAN
 
-- [ ] G0 Restart and scaffold
+- [x] G0 Restart and scaffold
 - [ ] G1 Backend core
 - [ ] G2 Sources and syllabus
 - [ ] G3 AI
