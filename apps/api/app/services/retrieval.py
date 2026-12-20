@@ -9,6 +9,47 @@ from sqlalchemy.orm import Session
 from app.models.entities import Source, SourceChunk
 
 
+def list_chunks(
+    db: Session,
+    *,
+    user_id: str,
+    space_id: str | None = None,
+    subject_id: str | None = None,
+    topic_id: str | None = None,
+    top_k: int = 8,
+) -> list[dict[str, Any]]:
+    """Return the user's chunks in scope, used when a broad prompt needs context."""
+    query = (
+        select(SourceChunk, Source.filename)
+        .join(Source, Source.id == SourceChunk.source_id)
+        .where(SourceChunk.user_id == user_id)
+        .order_by(SourceChunk.chunk_index)
+        .limit(top_k)
+    )
+    if space_id:
+        query = query.where(Source.space_id == space_id)
+    rows = db.execute(query).all()
+    out: list[dict[str, Any]] = []
+    for chunk, filename in rows:
+        meta = chunk.meta or {}
+        if subject_id and meta.get("subject_id") != subject_id:
+            continue
+        if topic_id and meta.get("topic_id") != topic_id:
+            continue
+        out.append(
+            {
+                "id": chunk.id,
+                "source_id": chunk.source_id,
+                "chunk_index": chunk.chunk_index,
+                "text": chunk.text,
+                "meta": meta,
+                "filename": filename,
+                "rank": 1.0,
+            }
+        )
+    return out
+
+
 def _fallback_rank(text_value: str, tokens: list[str]) -> float:
     lowered = text_value.lower()
     if not tokens:

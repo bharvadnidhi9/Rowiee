@@ -17,6 +17,7 @@
 | G0 | `scripts/doctor.ps1` | 5 passed, 0 failed, Gemini WARN | `docs/DAILY_DEVELOPMENT_LOG.md` |
 | G1 | `cd apps/api; .\.venv\Scripts\python -m pytest -q` | 12 passed | `apps/api/tests/test_g1.py` |
 | G2 | `cd apps/api; .\.venv\Scripts\python -m pytest -q` | 20 passed in 3.70s (12 G1 + 8 G2) | `apps/api/tests/test_g2.py`, `docs/evidence/G2_LIVE_SMOKE.txt` |
+| G3 | `cd apps/api; .\.venv\Scripts\python -m pytest -q` | 31 passed in 5.76s (12 G1 + 8 G2 + 11 G3) | `apps/api/tests/test_g3.py`, `docs/evidence/G3_LIVE_SMOKE.txt` |
 
 ## G2 groups
 
@@ -29,6 +30,16 @@
 - Retrieval: tsrank/FTS path against Postgres in the live smoke; token-overlap fallback in SQLite tests; tenant isolation and topic filtering.
 - Migrations: downgrade then upgrade on real Postgres both exited 0.
 
+## G3 groups
+
+- AI status: missing-key setup state and model verification with a mocked key.
+- Prompts: all four modes include their own instruction, untrusted-data warning and citations.
+- SSE: three mocked chunks arrive at increasing timestamps (>=40ms apart), followed by `done`; error frames for 429 and truncated/malformed streams; no assistant message is persisted on error.
+- Conversations: create/list/get/patch/delete and full tenant isolation.
+- Generation: Pydantic-validated quiz, one retry on malformed JSON, 422 with no sources, explain/summarize with source refs.
+- Rate limiting: fixed-window helper allows up to the limit, blocks the next request and resets after the window.
+- Live API: no-key setup state and OpenAPI paths verified over HTTP.
+
 ## Bugs found and fixed
 
 - `pyproject.toml` had a UTF-8 BOM that pytest rejected; rewritten without BOM.
@@ -36,10 +47,13 @@
 - `SourceOut` omitted `stored_name` needed to verify randomized storage names; added.
 - Upload validator had an always-true `suspicious` expression; fixed to check each forbidden character explicitly.
 - Test PDF fixture needed a valid xref table; implemented a real minimal PDF builder.
+- G3 streaming generator used a separate session factory that did not see the overridden test database; it now uses the request-scoped session.
+- Broad quiz generation returned 422 when ranked retrieval had no token matches; it now falls back to all in-scope chunks.
 
 ## Open issues / not tested
 
-- Live Gemini call: not run (no key). AI structuring tests use a mocked provider; the product must show its setup state.
+- Live Gemini call: not run (no key). AI structuring, chat, quiz, explain and summarize tests use a mocked provider; the product must show its setup state.
+- Next.js proxy SSE buffering: not verified live without a key. Backend incremental delivery is verified; the proxy path must be retested in G6/G7.
 - Frontend pages are not yet wired to these endpoints (G5/G6).
 - Humanized browser personas, axe, screenshots and performance measurement are pending G7/G8.
 - No visual screenshot review has happened yet; no claim is made about UI appearance.

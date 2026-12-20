@@ -1,0 +1,21 @@
+G3 live smoke evidence - 2026-12-20
+Environment: Windows/PowerShell, local FastAPI on http://127.0.0.1:8000, Docker Postgres rowiee-db-1, no GEMINI_API_KEY configured.
+
+Real HTTP responses:
+  HEALTH {"status":"ok","service":"rowiee-api","version":"0.1.0"}
+
+  AI_STATUS {"configured":false,"model":"gemini-2.0-flash","model_verified":false,"resolved_model":null,"message":"GEMINI_API_KEY is not configured. Chat shows a setup state until a backend key is added."}
+
+  REGISTER id=86ee92ab-4eb0-4cc3-877d-c0a72aa9df9b
+
+  CHAT {"detail":{"code":"not_configured","message":"Add GEMINI_API_KEY to the backend to enable AI features."}}
+
+  CONVERSATIONS []
+
+  OPENAPI chat_path=True quiz_path=True
+
+Interpretation:
+- The typed setup state is returned by the real backend; no canned answer is produced.
+- /api/chat and /api/ai/quiz are present in the generated OpenAPI schema.
+- Live Gemini streaming was NOT verified because no key exists. SSE incremental delivery was verified with a mocked provider inside apps/api/tests/test_g3.py using arrival-time assertions.
+- Next.js proxy SSE buffering was NOT verified live for the same reason; the backend sends Cache-Control: no-cache, no-transform and X-Accel-Buffering: no.

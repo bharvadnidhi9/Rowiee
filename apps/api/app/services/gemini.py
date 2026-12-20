@@ -22,15 +22,50 @@ class GeminiError(Exception):
 
 
 class GeminiNotConfigured(GeminiError):
-    pass
+    code = "not_configured"
 
 
 class GeminiBadResponse(GeminiError):
-    pass
+    code = "bad_response"
 
 
 class GeminiRequestFailed(GeminiError):
-    pass
+    code = "gemini_error"
+    status_hint = 502
+
+
+class GeminiRateLimited(GeminiRequestFailed):
+    code = "rate_limited"
+    status_hint = 429
+
+
+class GeminiInvalidKey(GeminiRequestFailed):
+    code = "invalid_key"
+    status_hint = 401
+
+
+class GeminiServerError(GeminiRequestFailed):
+    code = "gemini_server_error"
+    status_hint = 502
+
+
+def _safe_message(exc: Exception) -> str:
+    message = str(exc)
+    key = (settings.gemini_api_key or "").strip()
+    if key and key in message:
+        message = message.replace(key, "[redacted]")
+    return message[:500]
+
+
+def _map_request_error(exc: Exception) -> GeminiRequestFailed:
+    message = _safe_message(exc).lower()
+    if "429" in message or "rate" in message or "quota" in message:
+        return GeminiRateLimited(f"Gemini rate limit reached: {_safe_message(exc)}")
+    if "api key" in message or "api_key" in message or "401" in message or "403" in message:
+        return GeminiInvalidKey(f"Gemini rejected the API key: {_safe_message(exc)}")
+    if any(code in message for code in ("500", "502", "503", "504", "unavailable")):
+        return GeminiServerError(f"Gemini service error: {_safe_message(exc)}")
+    return GeminiRequestFailed(f"Gemini request failed: {_safe_message(exc)}")
 
 
 def configured() -> bool:
@@ -49,7 +84,7 @@ def verify_model() -> str:
     try:
         names = [m.name.rsplit("/", 1)[-1] for m in client.models.list()]
     except Exception as exc:  # network/permission failures are typed above
-        raise GeminiRequestFailed(f"Could not list Gemini models: {exc}") from exc
+        raise _map_request_error(exc) from exc
     configured_model = (settings.gemini_model or "").strip()
     if configured_model and configured_model in names:
         return configured_model
@@ -117,7 +152,7 @@ def generate_json(
             config=types.GenerateContentConfig(**config),
         )
     except Exception as exc:
-        raise GeminiRequestFailed(f"Gemini request failed: {type(exc).__name__}: {exc}") from exc
+        raise _map_request_error(exc) from exc
     data = _extract_json(getattr(response, "text", "") or "")
     try:
         return schema.model_validate(data)
@@ -141,7 +176,7 @@ def generate_text(
             config=types.GenerateContentConfig(**config),
         )
     except Exception as exc:
-        raise GeminiRequestFailed(f"Gemini request failed: {type(exc).__name__}: {exc}") from exc
+        raise _map_request_error(exc) from exc
     text = getattr(response, "text", "") or ""
     if not text.strip():
         raise GeminiBadResponse("Gemini returned an empty response")
@@ -167,8 +202,10 @@ def stream_text(
             text = getattr(chunk, "text", "") or ""
             if text:
                 yield text
+    except GeminiError:
+        raise
     except Exception as exc:
-        raise GeminiRequestFailed(f"Gemini stream failed: {type(exc).__name__}: {exc}") from exc
+        raise _map_request_error(exc) from exc
 
 
 def ocr_bytes(data: bytes, mime_type: str) -> str:
@@ -190,7 +227,7 @@ def ocr_bytes(data: bytes, mime_type: str) -> str:
             config=types.GenerateContentConfig(temperature=0),
         )
     except Exception as exc:
-        raise GeminiRequestFailed(f"Gemini OCR failed: {type(exc).__name__}: {exc}") from exc
+        raise _map_request_error(exc) from exc
     text = getattr(response, "text", "") or ""
     if not text.strip():
         raise GeminiBadResponse("Gemini OCR returned no text")

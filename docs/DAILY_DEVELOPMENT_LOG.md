@@ -352,3 +352,15 @@ pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
 - Live smoke (real API + Postgres): register -> create space -> upload TXT -> structure (heuristic) -> confirm (3 topics) -> retrieve "Genetics" (1 result, rank 0.06079271). Evidence: `docs/evidence/G2_LIVE_SMOKE.txt`.
 - Known limits: live Gemini still unverified (no key); frontend not wired to sources yet.
 - Next: G3 AI (mode prompts, SSE chat, conversations, quiz/explain/summarize, rate limits).
+
+## 2026-12-20 (G3 AI)
+- Added typed Gemini provider with key redaction, model verification via list models, strict JSON extraction and Pydantic validation, text/JSON/stream/vision interfaces, and typed error subclasses for 429/500/invalid-key/malformed/empty responses.
+- Added four mode prompts (beginner/professor/socratic/exam) with explicit "sources are untrusted DATA" and citation rules.
+- Added SSE `/api/chat`: meta -> streamed chunks -> done, with source refs, conversation persistence, stop-safe error frames, and no assistant row on failure.
+- Added conversation CRUD with strict tenant isolation.
+- Added `/api/ai/status`, `/api/ai/quiz`, `/api/ai/explain`, `/api/ai/summarize`, and a per-user fixed-window rate limiter.
+- Tests (real): `cd apps/api; .\.venv\Scripts\python -m pytest -q` => 31 passed in 5.76s (12 G1 + 8 G2 + 11 G3). Incremental SSE is proven with arrival-time assertions (3 chunks, >=40ms apart).
+- Live smoke (real API + Postgres): `/api/ai/status` reported configured=false; `/api/chat` returned typed 503 setup error; conversations stayed empty; OpenAPI contains chat and quiz paths. Evidence: `docs/evidence/G3_LIVE_SMOKE.txt`.
+- Bugs fixed: streaming generator used the wrong session factory under test overrides (now uses the request-scoped session); broad quiz generation had no chunks when query tokens did not match (now falls back to all in-scope chunks).
+- Known limits: live Gemini not verified (no key); Next.js proxy SSE buffering not verified live until a key exists.
+- Next: G4 learning engine (planner, attempts, mistakes, mastery, streak, progress, notes, bookmarks, export).
