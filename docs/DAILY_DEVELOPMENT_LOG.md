@@ -330,3 +330,13 @@ pm.cmd run dev running on :3000; home page rendered (real curl).
 pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
   - No Gemini key configured (expected); AI not live-verified.
 - Next: G1 backend core (models, Alembic, auth, spaces/tree CRUD, tenant isolation tests).
+
+## 2026-12-20 (G1 backend core)
+- Added models: User, Space, Subject, Chapter, Topic, Note, Bookmark, Source, SourceChunk, Conversation, Message, StudySession, Assessment, Question, Attempt, Answer, Mistake, ActivityEvent, TopicMastery (Alembic migrations generated/applied).
+- Added auth: register/login/logout/me with argon2 password hash + JWT in httpOnly SameSite cookie; /api/me protected.
+- Added library CRUD: spaces/subjects/chapters/topics + reorder endpoints + bulk topic import; tenant isolation enforced (user_id scoped queries).
+- Config: CORS origins from env, DB URL from env (Postgres default; tests use sqlite in-memory).
+- Tests (real): cd apps/api; .\.venv\Scripts\python -m pytest -q => 12 passed in 2.26s (after fixing test isolation). Covers health, auth register/login/me/logout/wrong password, space CRUD empty-first, tree CRUD+reorder+bulk, tenant isolation, nested tenant isolation, validation, cascade delete, reorder dense positions, bulk empty rejected.
+- Migrations: lembic upgrade head applied on local Postgres (pgvector container) to c78449fb4dd0.
+- Known limits: no rate limiting yet; no frontend auth wiring yet; AI/chat/sources not implemented; running uvicorn process may need restart to pick latest schema/model edits.
+- Next: G2 sources & syllabus upload/extraction/structuring/review/confirm.

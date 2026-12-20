@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+﻿from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -10,9 +10,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 10080
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.0-flash"
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080"
     upload_dir: str = "./uploads"
     max_upload_mb: int = 15
+    app_env: str = "development"
 
     @property
     def cors_origins_list(self) -> list[str]:
