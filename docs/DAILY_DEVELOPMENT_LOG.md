@@ -309,3 +309,24 @@ Implement empty-first learning library: remove all mock data, add Space/Subject/
 
 - Commit: `9117ffe feat: add Docker Compose, backend Dockerfile, and doctor script` (pushed)
 
+# Daily Development Log
+
+## 2026-12-20 (G0 scaffold)
+- Branch: rebuild/rowiee-v2 (tag legacy-pre-rebuild created)
+- Created monorepo scaffold: apps/api (FastAPI), apps/web (Next.js 14), docker-compose.yml (pgvector/pg16), Makefile, scripts/doctor.sh + scripts/doctor.ps1, .env.example files, docs/BUILD_PLAN.md/DECISIONS.md/LOGIC.md.
+- Replaced AGENTS.md with ONE-GO master prompt.
+- Verified (real):
+  - Docker Desktop started; docker compose up -d db => rowiee-db-1 healthy on 5432.
+  - Python venv created; pip install -e .[dev] succeeded.
+  - uvicorn app.main:app --port 8000 running; GET /health => {"status":"ok","service":"rowiee-api","version":"0.1.0"}; GET /api/status => db true, ai_configured false.
+  - 
+pm.cmd install in apps/web succeeded (Next 14.2.15; npm reported vulnerabilities, not addressed in G0).
+  - 
+pm.cmd run dev running on :3000; home page rendered (real curl).
+  - scripts/doctor.ps1 => 5 passed, 0 failed (gemini key WARN).
+- Issues/limits:
+  - make not installed on Windows; used docker/npm/python commands directly + doctor.ps1.
+  - 
+pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
+  - No Gemini key configured (expected); AI not live-verified.
+- Next: G1 backend core (models, Alembic, auth, spaces/tree CRUD, tenant isolation tests).

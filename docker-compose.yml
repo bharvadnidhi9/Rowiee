@@ -1,66 +1,19 @@
-version: "3.8"
-
 services:
-  # PostgreSQL database (production)
   db:
-    image: postgres:15-alpine
-    restart: unless-stopped
+    image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: rowiee
       POSTGRES_USER: rowiee
       POSTGRES_PASSWORD: rowiee
+      POSTGRES_DB: rowiee
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - rowiee_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rowiee -d rowiee"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
-
-  # Backend API (FastAPI)
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql+psycopg://rowiee:rowiee@db:5432/rowiee
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-secret-change-me-please-use-a-random-48-byte-key}
-      ACCESS_TOKEN_EXPIRE_MINUTES: 30
-      AI_PROVIDER_PRIMARY: ${AI_PROVIDER_PRIMARY:-openai}
-      AI_PROVIDER_FALLBACK: ${AI_PROVIDER_FALLBACK:-gemini}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080
-    ports:
-      - "8000:8000"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/config/status"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  # Frontend (static HTML/JS served by Nginx)
-  frontend:
-    image: nginx:alpine
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-    volumes:
-      - ./web/static:/usr/share/nginx/html:ro
-    ports:
-      - "8080:80"
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/index.html"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      retries: 10
 
 volumes:
-  postgres_data:
+  rowiee_pgdata:
