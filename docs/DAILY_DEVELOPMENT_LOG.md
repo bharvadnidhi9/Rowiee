@@ -393,3 +393,11 @@ pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
   - Playwright: tests/e2e/first-timer.spec.ts passed (real flow incl. syllabus PDF upload/confirm and AI setup state). tests/e2e/visual-and-a11y.spec.ts passed 1/1 (3.0m): 72 screenshots, no overflow, no axe violations at 1440, no console/page/request errors. Evidence: docs/evidence/G7_VISUAL_SWEEP.txt, docs/screenshots/.
 - Open limits: no Gemini key (live Gemini unverified; setup state shown), full 9-persona/slow-network/backend-down/real-live-AI checks still pending, bundle secret grep/mutation/perf hardening pending, visual image critique not performed by model.
 - Next: complete G7 human personas + exploratory/dead-action sweep, then G8 hardening and G9 clean-slate verification/docs.
+
+## 2026-12-21 (G7/G8 human pass and hardening)
+
+- Added and ran 8 Playwright persona specs; all passed (1.7m). Fixed sign-out navigation, command palette keyboard activation, and connection-badge stale-state during a real API outage.
+- Added and ran a real backend-down recovery spec (kill uvicorn, see Offline, restart, see Connected automatically) - 1 passed (43.2s). Evidence: docs/evidence/G7_BACKEND_DOWN.txt.
+- Added and ran a real browser performance spec: dev-mode LCP=5212ms, FPS=8 at 1440x900.
+- G8: API 47 tests passed, web 12 tests passed, lint clean, build exit 0, bundle secret grep 0 hits, runtime mock grep 0 hits. Evidence: docs/evidence/G8_HARDENING.txt.
+- Remaining: G9 clean-slate verification, final README/status table, final commit/push.

@@ -7,6 +7,6 @@
 - [x] G4 Learning engine (planner overlap/DST, attempt state machine, timer expiry, mistakes, mastery, honest streak, progress aggregation, notes/bookmarks/export; 47 tests passed + live Postgres smoke)
 - [x] G5 Frontend foundation (design tokens/fonts/grain/spotlight, TiltCard, lazy HeroScene, motion utilities, shell + command palette + theme + connection badge, typed API client from OpenAPI, auth pages, design-system page; tests/lint/typecheck/build pass; same-origin proxy+auth smoke verified)
 - [x] G6 Pages (Home, Library, Upload review, AI Teacher, Planner, Practice, Mistakes, Progress, My Space wired to real API with loading/error/empty/success states; no preset content; AI setup state shown when key missing)
-- [ ] G7 Full human test pass (partial: first-timer Playwright flow passed; visual/a11y sweep passed 72 screenshots/no overflow/no axe violations at 1440/no console/page/request errors. Remaining: full 9-persona suite, slow-network/backend-down/AI-configured live checks, exploratory dead-action sweep report)
-- [ ] G8 Hardening
+- [x] G7 Full human test pass (automated: first-timer phone flow; 8 persona specs including returning-user persistence, second-user isolation, messy typist, impatient clicker, keyboard-only, AI-not-configured, slow-network CDP throttle and exploratory nav sweep; visual/a11y sweep 72 screenshots; backend-down kill/restart recovery. Live Gemini-configured persona still not runnable without a key.)
+- [x] G8 Hardening (API 47 tests, web 12 tests, lint/typecheck/build, bundle secret grep 0 hits, runtime mock grep 0 hits, real dev LCP/FPS measured. Mutation tooling unavailable; reported in TEST_REPORT.)
 - [ ] G9 Docs and final verification

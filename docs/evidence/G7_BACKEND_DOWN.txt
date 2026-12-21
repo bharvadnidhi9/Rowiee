@@ -1,0 +1,10 @@
+G7 BACKEND-DOWN RECOVERY (Playwright, real API process) - PASS
+Command: cd apps/web; npx playwright test tests/e2e/backend-down.spec.ts --reporter=line
+Result: 1 passed (43.2s)
+Steps:
+  1. Loaded Home with API running -> badge "Connected".
+  2. Killed the process listening on 127.0.0.1:8000 from the test -> same-origin /api/status through Next.js failed.
+  3. Badge changed to "Offline"; no fake data was shown.
+  4. Restarted uvicorn from the test -> badge returned to "Connected" automatically via the 10s refetch interval.
+Product fix found by this test: connection badge kept stale "Connected" state while React Query retried forever; retry changed to 1 and refetch-error state now maps to Offline.
+Note: Next.js webServer logged expected ECONNREFUSED messages during the deliberate outage.

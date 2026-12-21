@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpen,
@@ -37,6 +37,7 @@ const nav = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -76,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {user ? (
               <button
                 type="button"
-                onClick={() => void logout()}
+                onClick={() => void logout().finally(() => router.push("/login"))}
                 className="focus-ring flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-muted transition hover:bg-[color-mix(in_srgb,var(--sage)_12%,transparent)] hover:text-text"
               >
                 <LogOut size={18} aria-hidden="true" />

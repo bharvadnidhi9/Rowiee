@@ -19,14 +19,16 @@ export function useConnection() {
   const query = useQuery<Status>({
     queryKey: ["status"],
     queryFn: async () => (await unwrap(api.GET("/api/status"))) as Status,
-    retry: true,
+    retry: 1,
     retryDelay: 2000,
     refetchInterval: 10000,
   });
 
   let state: ConnectionState = "checking";
   if (query.isSuccess) state = query.data.database ? "connected" : "degraded";
-  if (query.isError) state = "offline";
+  // React Query keeps retrying forever on status errors; expose the failure
+  // immediately so the badge never shows stale "connected" data while the API is down.
+  if (query.error || query.isError || query.isRefetchError) state = "offline";
 
   return { state, status: query.data, isLoading: query.isLoading, isError: query.isError, error: query.error };
 }

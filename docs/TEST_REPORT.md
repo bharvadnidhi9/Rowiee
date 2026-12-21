@@ -97,3 +97,12 @@
 - G8 hardening/security/perf/mutation/bundle-secret-grep not completed.
 - G9 clean-slate run, final README/status table, and final commit/push evidence pending this gate.
 - Visual critique by image-capable model NOT performed (model cannot read images). Screenshots exist for human review.
+
+## G7/G8 results (2026-12-21)
+
+- Playwright `tests/e2e/human-personas.spec.ts`: 8 passed in 1.7m. Covers returning-user persistence in a fresh browser context, second-user isolation through the UI, messy typist (unicode/emoji/empty submit), impatient double-clicks, keyboard-only command palette, AI-not-configured setup state, CDP slow-network throttle, and exploratory primary-nav sweep with zero console/page errors.
+- Playwright `tests/e2e/backend-down.spec.ts`: 1 passed in 43.2s. Real API process killed and restarted; badge went Connected -> Offline -> Connected automatically. Evidence: docs/evidence/G7_BACKEND_DOWN.txt.
+- Product bugs found and fixed in G7: sign-out did not navigate to /login; command palette Enter did not activate the first filtered page; connection badge showed stale Connected state during API outage (React Query infinite retry prevented refetch-error finalization).
+- Playwright `tests/e2e/performance.spec.ts`: real dev-mode values LCP=5212ms, FPS=8 at 1440x900. Not a production benchmark.
+- G8 commands: API pytest 47 passed in 18.85s; web Vitest 12 passed; lint clean; build exit 0; bundle secret hits 0; runtime mock hits 0. Evidence: docs/evidence/G8_HARDENING.txt.
+- Still open: live Gemini call/stream (no key), mutmut/Stryker mutation score (tool unavailable), image-capable visual critique (model cannot read screenshots), production-mode LCP/FPS (only dev measured).

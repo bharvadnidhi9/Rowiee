@@ -43,6 +43,12 @@ export function CommandPalette({
     return items.filter((i) => i.label.toLowerCase().includes(q));
   }, [query]);
 
+  function go(href: string) {
+    onOpenChange(false);
+    setQuery("");
+    router.push(href);
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -59,6 +65,12 @@ export function CommandPalette({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && filtered[0]) {
+                  e.preventDefault();
+                  go(filtered[0].href);
+                }
+              }}
               placeholder="Go to a page..."
               className="w-full bg-transparent text-base outline-none placeholder:text-muted"
               aria-label="Search pages"
@@ -74,11 +86,7 @@ export function CommandPalette({
                   key={item.href}
                   type="button"
                   className="focus-ring flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-muted hover:bg-[color-mix(in_srgb,var(--sage)_12%,transparent)] hover:text-text"
-                  onClick={() => {
-                    onOpenChange(false);
-                    setQuery("");
-                    router.push(item.href);
-                  }}
+                  onClick={() => go(item.href)}
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{item.label}</span>
