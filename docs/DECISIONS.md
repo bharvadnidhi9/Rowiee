@@ -18,3 +18,8 @@
 - 2026-12-20 (G4): Double-submit is idempotent rather than a hard 409 on repeats, so a retry or double-click cannot create duplicate mistakes/events. A process mutex protects single-worker deployments; multi-worker Redis/DB locking is a documented limitation.
 - 2026-12-20 (G4): A Mistake can toggle back to `new`, but its revision event and mastery bump are awarded only once, preventing streak farming by repeated toggles.
 - 2026-12-20 (G4): Added assessment timer fields via migration a1b2c3d4e5f6 instead of storing timer state only in the browser, so expiry is server-enforced.
+- 2026-12-21 (G5): Browser uses same-origin /api/* via Next.js rewrite. The typed client lives only in apps/web/src/lib/api/client.ts (+ index.ts re-export); removed the default JSON Content-Type header so multipart uploads work through openapi-fetch.
+- 2026-12-21 (G5): /api/status real shape is database:boolean; fixed the web connection hook/badge to use database (not db=="ok").
+- 2026-12-21 (G5): Added streamChat() and incremental parseSSE() to the same typed client for teacher streaming; no separate fetch client.
+- 2026-12-21 (G5): Register/login redirect now waits for explicit submit before redirecting authenticated users, avoiding a race that sent users to / after signup.
+- 2026-12-21 (G5): Playwright visual sweep ran with cwd apps/web and initially wrote screenshots under apps/web/docs/screenshots; copied to root docs/screenshots for evidence. Teacher/upload got sr-only h1 and labeled asides to satisfy axe landmarks/headings.

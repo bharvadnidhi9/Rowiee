@@ -1,0 +1,7 @@
+VISUAL SWEEP RESULT
+Routes: 12, themes: 2, widths: 3, screenshots: 72
+Console errors: 0
+Page errors: 0
+Failed requests (excluding navigation aborts): 0
+Horizontal overflow: 0
+Axe violations at 1440: 0

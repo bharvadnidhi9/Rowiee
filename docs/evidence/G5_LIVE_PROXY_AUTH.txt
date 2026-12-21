@@ -1,0 +1,13 @@
+﻿G5 SAME-ORIGIN PROXY + AUTH CHECK
+GET /api/status via Next.js -> HTTP 200
+{"status":"ok","service":"rowiee-api","version":"0.1.0","database":true,"ai_configured":false,"ai_provider":"gemini","model":"gemini-2.0-flash"}
+POST /api/auth/register via Next.js -> HTTP 200
+GET /api/me with cookie -> HTTP 200
+{"id":"500350b3-8ee9-4521-8bcf-de20c8a6c6f4","email":"g5-check-369fe02953@example.com","name":"G5 Check","timezone":"UTC","created_at":"2026-12-21T10:22:57.521669"}
+POST /api/auth/logout -> HTTP 200
+GET /api/me after logout -> HTTP 401
+POST /api/auth/login via Next.js -> HTTP 200
+GET /api/me after login -> HTTP 200
+{"id":"500350b3-8ee9-4521-8bcf-de20c8a6c6f4","email":"g5-check-369fe02953@example.com","name":"G5 Check","timezone":"UTC","created_at":"2026-12-21T10:22:57.521669"}
+
+Cookie flags inspected in backend auth code: HttpOnly, SameSite=Lax, Path=/; Secure=false for local HTTP.

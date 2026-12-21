@@ -1,0 +1,13 @@
+﻿G5 ROUTE RESPONSE CHECK (HTTP status only; not visual verification)
+GET / -> 200
+GET /library -> 200
+GET /teacher -> 200
+GET /planner -> 200
+GET /practice -> 200
+GET /mistakes -> 200
+GET /progress -> 200
+GET /space -> 200
+GET /upload -> 200
+GET /login -> 200
+GET /register -> 200
+GET /design-system -> 200

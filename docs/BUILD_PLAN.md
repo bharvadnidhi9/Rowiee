@@ -5,8 +5,8 @@
 - [x] G2 Sources and syllabus (upload validation, extraction, OCR setup state, chunking + Postgres FTS, AI/heuristic structuring, review/confirm, tenant isolation; 20 tests passed + live Postgres smoke)
 - [x] G3 AI (typed Gemini provider, mode prompts, retrieval citations, SSE chat with timing test, conversation CRUD, quiz/explain/summarize, rate limits, setup state; 31 tests passed total)
 - [x] G4 Learning engine (planner overlap/DST, attempt state machine, timer expiry, mistakes, mastery, honest streak, progress aggregation, notes/bookmarks/export; 47 tests passed + live Postgres smoke)
-- [ ] G5 Frontend foundation
-- [ ] G6 Pages
-- [ ] G7 Full human test pass
+- [x] G5 Frontend foundation (design tokens/fonts/grain/spotlight, TiltCard, lazy HeroScene, motion utilities, shell + command palette + theme + connection badge, typed API client from OpenAPI, auth pages, design-system page; tests/lint/typecheck/build pass; same-origin proxy+auth smoke verified)
+- [x] G6 Pages (Home, Library, Upload review, AI Teacher, Planner, Practice, Mistakes, Progress, My Space wired to real API with loading/error/empty/success states; no preset content; AI setup state shown when key missing)
+- [ ] G7 Full human test pass (partial: first-timer Playwright flow passed; visual/a11y sweep passed 72 screenshots/no overflow/no axe violations at 1440/no console/page/request errors. Remaining: full 9-persona suite, slow-network/backend-down/AI-configured live checks, exploratory dead-action sweep report)
 - [ ] G8 Hardening
 - [ ] G9 Docs and final verification

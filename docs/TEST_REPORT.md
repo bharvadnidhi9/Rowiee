@@ -72,3 +72,28 @@
 - Double-submit idempotency is protected by a process-local mutex; a multi-worker deployment needs a shared Redis/database lock.
 - Humanized browser personas, axe, screenshots and performance measurement are pending G7/G8.
 - No visual screenshot review has happened yet; no claim is made about UI appearance.
+
+## G5/G6 frontend (2026-12-21)
+
+- Commands (real, apps/web):
+  - `npm run test` => 6 files passed, 12 tests passed (Vitest). Exit 0. Warnings: Vite CJS deprecation notice, Node localStorage warning in jsdom env.
+  - `npm run typecheck` => exit 0.
+  - `npm run lint` => PASS: No ESLint warnings or errors.
+  - `npm run build` => exit 0; routes built: /, /library, /teacher, /planner, /practice, /mistakes, /progress, /space, /upload, /login, /register, /design-system, /_not-found.
+- G5 foundation delivered: palette/type tokens, grain/spotlight/material CSS, lazy HeroScene, TiltCard, motion utilities, AppShell + command palette + theme toggle + connection badge, typed API client from OpenAPI (src/lib/api/client.ts only), auth pages, /design-system.
+- G6 pages delivered and wired to real API: Home, Library (spaces/subjects/chapters/topics CRUD + bulk topic import + upload entry), Upload review (editable structure tree + confirm), AI Teacher (conversations, SSE streaming via same client, source refs panel, setup state when no key), Planner, Practice (AI quiz generation/start/answer/submit/expire/review), Mistakes, Progress, My Space (notes/bookmarks/history/profile/export).
+- API contract: schema.d.ts generated from live /openapi.json; committed snapshot src/lib/api/openapi.json; type-contract test compares generated AST string.
+- Live proxy/auth smoke (real): GET http://127.0.0.1:3000/api/status via Next.js returned backend JSON with database:true. Register/login/logout/me flow through Next.js proxy succeeded (HTTP 200/200/200/401-after-logout/200/200). Evidence: docs/evidence/G5_LIVE_PROXY_AUTH.txt, docs/evidence/G5_ROUTE_RESPONSES.txt.
+- E2E (real Playwright, Chromium installed): tests/e2e/first-timer.spec.ts passed (register -> create space/subject/chapter/topic -> upload syllabus PDF -> review/confirm structure -> teacher shows AI setup state, no canned answers). Command exit 0.
+- Visual/a11y sweep (real Playwright): tests/e2e/visual-and-a11y.spec.ts passed 1/1 in 3.0m after a11y fixes. 12 routes x 2 themes x 3 widths = 72 screenshots in docs/screenshots/. Checks: no horizontal overflow, no axe violations at 1440 (color-contrast rule disabled in script; contrast covered by token test), no page errors, no failed requests (excluding nav aborts), no console errors. Evidence: docs/evidence/G7_VISUAL_SWEEP.txt.
+- Bugs fixed during G5/G6: use-connection checked db=="ok" but real status uses database:boolean (fixed); global JSON content-type broke multipart upload (removed default header); register/login redirected to / after auth state update (fixed with submit guard); teacher/upload missing h1/landmark labels (fixed).
+
+## Still not verified / open
+
+- Live Gemini call not run (no key present). AI setup state is shown; no fake answers.
+- Next.js rewrite SSE buffering under real Gemini stream not verified (no key). SSE parser/client has incremental unit test.
+- Full AGENTS G7 persona suite not complete (only first-timer flow automated; missing messy typist, impatient clicker, returning-user persistence across browser context, keyboard-only full flow, slow network throttling, backend-down recovery, AI-not-configured as dedicated e2e beyond teacher page, learner-loop with real quiz/mistake/progress, second-user isolation in browser). Backend tenant isolation is covered by API tests.
+- Exploratory dead-action sweep report not produced; visual sweep loaded every route but did not click every control.
+- G8 hardening/security/perf/mutation/bundle-secret-grep not completed.
+- G9 clean-slate run, final README/status table, and final commit/push evidence pending this gate.
+- Visual critique by image-capable model NOT performed (model cannot read images). Screenshots exist for human review.
