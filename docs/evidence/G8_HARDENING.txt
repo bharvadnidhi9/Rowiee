@@ -14,6 +14,6 @@ Commands and real results:
 - Runtime source grep for mock(Data|User|Space|Quiz|Answer) over apps/web/src
   => RUNTIME_MOCK_HITS=0.
 - Performance Playwright test (tests/e2e/performance.spec.ts, 1440x900, Next.js dev server):
-  => LCP=5212ms, FPS=8 (real measured values in dev mode; not a production benchmark).
+  => First run LCP=5212ms, FPS=8; final clean-slate suite LCP=1624ms, FPS=22. Both are real dev-mode measurements, not production benchmarks.
 
 Not run: mutmut/Stryker mutation score (tools not installed in this environment); live Gemini key/stream verification (no key configured).

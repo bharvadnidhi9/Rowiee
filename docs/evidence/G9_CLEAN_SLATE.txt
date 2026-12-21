@@ -1,0 +1,45 @@
+G9 CLEAN-SLATE AND FINAL VERIFICATION (2026-12-21)
+
+1. Wipe
+   - Stopped processes listening on 8000/3000.
+   - Removed all files under apps/api/uploads.
+   - `docker compose down -v` => removed rowiee-db-1, volume rowiee_rowiee_pgdata and network rowiee_default.
+
+2. Single start command
+   - `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1`
+   - Real output included:
+     Running upgrade  -> 3bce56653624, init core models
+     Running upgrade 3bce56653624 -> c78449fb4dd0, add learning models
+     Running upgrade c78449fb4dd0 -> e6f1a2b3c4d5, add source extracted text and chunk FTS
+     Running upgrade e6f1a2b3c4d5 -> a1b2c3d4e5f6, add assessment timer fields
+   - After start: GET /api/status => {"status":"ok","service":"rowiee-api","version":"0.1.0","database":true,"ai_configured":false,"ai_provider":"gemini","model":"gemini-2.0-flash"}
+   - GET http://127.0.0.1:3000 => HTTP 200.
+   - Two real bugs were found and fixed in dev.ps1: stdout/stderr redirected to the same file, and `npm` not `npm.cmd` on Windows.
+   - Caveat: in this harness the wrapper PowerShell process stayed alive while child servers held console handles, so the launched shell command was stopped manually after confirming both services were healthy. The script itself started the stack successfully.
+
+3. Doctor (real output)
+   PASS  docker running
+   PASS  db port 5432
+   PASS  api /health
+   PASS  api /api/status
+   PASS  web reachable
+   WARN  gemini key not set (AI will show setup state)
+   doctor: 5 passed, 0 failed
+   DOCTOR_EXIT=0
+
+4. Brand-new-user walkthrough on wiped DB
+   - `npx playwright test tests/e2e/first-timer.spec.ts --reporter=line` => 1 passed (38.0s).
+   - Observed: empty library after register; created Space/Subject/Chapter/Topic; uploaded and confirmed a real PDF syllabus; teacher showed the no-key setup state with no canned answers.
+
+5. Final suites (real totals)
+   - API: .venv\Scripts\python.exe -m pytest -q => 47 passed in 18.72s (exit 0).
+   - Web unit/design/contract: npm run test => 6 files passed, 12 tests passed (exit 0).
+   - Web typecheck => exit 0. Lint => no warnings/errors. Build => exit 0.
+   - E2E: npx playwright test => 12 passed in 4.7m (exit 0). Includes 72 screenshots, zero axe violations at 1440, zero horizontal overflow, zero console/page/request errors in the sweep, real backend-down recovery, slow network, and second-user isolation.
+   - Performance in the final E2E run: LCP=1624ms, FPS=22 at 1440x900 (dev server). Earlier run in a warm dev server measured LCP=5212ms, FPS=8. Both are real dev-mode values; neither is a production benchmark.
+
+6. Secret/data checks
+   - Built bundle secret grep => 0 hits (docs/evidence/G8_HARDENING.txt).
+   - Runtime mock-data grep => 0 hits.
+   - Git grep hits for GEMINI_API_KEY are placeholders and detection code only; no key value was found.
+   - Live Gemini was NOT verified (no key configured).

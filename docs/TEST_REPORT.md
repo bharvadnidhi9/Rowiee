@@ -106,3 +106,12 @@
 - Playwright `tests/e2e/performance.spec.ts`: real dev-mode values LCP=5212ms, FPS=8 at 1440x900. Not a production benchmark.
 - G8 commands: API pytest 47 passed in 18.85s; web Vitest 12 passed; lint clean; build exit 0; bundle secret hits 0; runtime mock hits 0. Evidence: docs/evidence/G8_HARDENING.txt.
 - Still open: live Gemini call/stream (no key), mutmut/Stryker mutation score (tool unavailable), image-capable visual critique (model cannot read screenshots), production-mode LCP/FPS (only dev measured).
+
+## G9 final verification (2026-12-21)
+
+- Wiped DB (`docker compose down -v`), removed uploads, started via `scripts/dev.ps1`, migrations applied from empty. Doctor: 5 passed, 0 failed, Gemini WARN. Evidence: docs/evidence/G9_CLEAN_SLATE.txt.
+- Brand-new-user Playwright walkthrough on the wiped DB: 1 passed (38.0s), ending at the real AI setup state.
+- Final real totals: API pytest 47 passed in 18.72s; web Vitest 12 passed; typecheck/lint/build all exit 0; full Playwright suite 12 passed in 4.7m.
+- Final dev-mode performance in the full suite: LCP=1624ms, FPS=22. Earlier run: LCP=5212ms, FPS=8. No production benchmark.
+- Live Gemini NOT verified (no key). Image-capable visual critique NOT performed. Mutation score NOT measured (tools unavailable).
+- Final honest table: docs/FINAL_STATUS.md. README rewritten for the rebuilt monorepo.

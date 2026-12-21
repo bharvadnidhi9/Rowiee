@@ -401,3 +401,10 @@ pm audit reports vulnerabilities in Next 14 toolchain; defer to hardening gate.
 - Added and ran a real browser performance spec: dev-mode LCP=5212ms, FPS=8 at 1440x900.
 - G8: API 47 tests passed, web 12 tests passed, lint clean, build exit 0, bundle secret grep 0 hits, runtime mock grep 0 hits. Evidence: docs/evidence/G8_HARDENING.txt.
 - Remaining: G9 clean-slate verification, final README/status table, final commit/push.
+
+## 2026-12-21 (G9 final verification)
+
+- Clean-slate run completed: DB volume and uploads wiped, single Windows start command applied all four migrations and started API/web, doctor reported 5 passed / 0 failed with Gemini WARN.
+- Final suites: API 47 passed, web 12 passed, E2E 12 passed (4.7m), typecheck/lint/build clean.
+- Rewrote README and added docs/FINAL_STATUS.md with an honest working/partial/not-verified table.
+- Open limits unchanged: no live Gemini key, no image-capable visual critique, no mutation tooling, no production perf benchmark.
